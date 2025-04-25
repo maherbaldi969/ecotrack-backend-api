@@ -94,8 +94,23 @@ exports.login = async (req, res) => {
     return res.status(400).json({ message: 'Username and password are required' });
   }
 
+  const executeQuery = async () => {
+    return await pool.query('SELECT * FROM wp_users WHERE user_login = ?', [username]);
+  };
+
   try {
-    const [rows] = await pool.query('SELECT * FROM wp_users WHERE user_login = ?', [username]);
+    let rows;
+    try {
+      [rows] = await executeQuery();
+    } catch (error) {
+      if (error.code === 'ECONNRESET') {
+        console.warn('ECONNRESET error detected, retrying query...');
+        [rows] = await executeQuery();
+      } else {
+        throw error;
+      }
+    }
+
     if (rows.length === 0) {
       return res.status(401).json({ message: 'Invalid username or password' });
     }
@@ -115,7 +130,7 @@ exports.login = async (req, res) => {
 
     res.json({ token });
   } catch (error) {
-    console.error('Login error:', error);
+    console.error('Login error:', error.code, error.message);
     res.status(500).json({ message: 'Internal server error' });
   }
 };

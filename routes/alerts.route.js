@@ -5,8 +5,8 @@ const alertsController = require('../controllers/alerts.controller');
 // Create a new alert (manual or automatic)
 router.post('/api/alertes', alertsController.declencherAlerte);
 
-// Get active alerts for a user
-router.get('/api/alertes/actives/:user_id', alertsController.getAlertesActives);
+// Get active alerts (all users, no user filter)
+router.get('/api/alertes/actives', alertsController.getAlertesActives);
 
 // Mark an alert as seen by the user
 router.patch('/api/alertes/:alert_id/seen', alertsController.marquerCommeVue);

@@ -27,6 +27,10 @@ const alertsRoutes = require('./routes/alerts.route');
 const supportTicketsRoutes = require('./routes/supportTickets.route');
 const offlineCacheRoutes = require('./routes/offlineCache.route');
 const socialSharesRoutes = require('./routes/socialShares.route');
+const commentsRoutes = require('./routes/comments.route');
+const reviewsRoutes = require('./routes/reviews.route');
+const guideRatingsRoutes = require('./routes/guideRatings.route');
+const userMetaRoutes = require('./routes/userMeta.route');
 
 // TODO: Import and use routes here
 app.use('/auth', authRoutes);
@@ -36,7 +40,20 @@ app.use('/', alertsRoutes);
 app.use('/api/support/tickets', supportTicketsRoutes);
 app.use('/offline-cache', offlineCacheRoutes);
 app.use('/social-shares', socialSharesRoutes);
+app.use('/comments', commentsRoutes);
+app.use('/reviews', reviewsRoutes);
+app.use('/guide-ratings', guideRatingsRoutes);
+app.use('/user-meta', userMetaRoutes);
 
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`Server is running on port ${port}`);
+});
+
+server.on('error', (error) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`Port ${port} is already in use. Please free the port and try again.`);
+    process.exit(1);
+  } else {
+    console.error('Server error:', error);
+  }
 });

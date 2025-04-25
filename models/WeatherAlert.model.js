@@ -11,10 +11,9 @@ const WeatherAlert = {
   },
 
   getActiveAlerts: async (user_id) => {
-    // Assuming ec_tours table has user_id field to link tours to users
+    // Removed join with ec_tours due to missing user_id field
     const [rows] = await pool.query(
-      "SELECT a.* FROM ec_weather_alerts a JOIN ec_tours t ON a.tour_id = t.id WHERE t.user_id = ? AND a.issued_at <= NOW() AND a.is_seen = false",
-      [user_id]
+      "SELECT a.* FROM ec_weather_alerts a WHERE a.issued_at <= NOW() AND a.is_seen = false"
     );
     return rows;
   },
