@@ -17,4 +17,7 @@ router.post('/api/alertes/sync', alertsController.synchroniserAlertesHorsLigne);
 // Delete or cancel an alert (admin or automatic)
 router.delete('/api/alertes/:alert_id', alertsController.supprimerAlerte);
 
+  // Get alert history
+  router.get('/api/alertes/history', alertsController.fetchAlertHistory);
+
 module.exports = router;

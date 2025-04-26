@@ -11,9 +11,16 @@ const WeatherAlert = {
   },
 
   getActiveAlerts: async (user_id) => {
-    // Removed join with ec_tours due to missing user_id field
+    // Filter alerts that are not seen and not expired (issued within last 24 hours)
     const [rows] = await pool.query(
-      "SELECT a.* FROM ec_weather_alerts a WHERE a.issued_at <= NOW() AND a.is_seen = false"
+      "SELECT a.* FROM ec_weather_alerts a WHERE a.is_seen = false AND a.issued_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)"
+    );
+    return rows;
+  },
+
+  getAlertHistory: async () => {
+    const [rows] = await pool.query(
+      "SELECT * FROM ec_weather_alerts ORDER BY issued_at DESC"
     );
     return rows;
   },
