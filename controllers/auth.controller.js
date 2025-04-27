@@ -143,14 +143,28 @@ exports.logout = (req, res) => {
 exports.getUserProfile = async (req, res) => {
   const userId = req.user.id;
 
+  const executeQuery = async () => {
+    return await pool.query('SELECT * FROM wp_users WHERE ID = ?', [userId]);
+  };
+
   try {
-    const [rows] = await pool.query('SELECT * FROM wp_users WHERE ID = ?', [userId]);
+    let rows;
+    try {
+      [rows] = await executeQuery();
+    } catch (error) {
+      if (error.code === 'ECONNRESET') {
+        console.warn('ECONNRESET error detected, retrying query...');
+        [rows] = await executeQuery();
+      } else {
+        throw error;
+      }
+    }
+
     if (rows.length === 0) {
       return res.status(404).json({ message: 'User not found' });
     }
 
     const user = rows[0];
-    // Return user info for frontend dynamic display
     res.json({
       id: user.ID,
       username: user.user_login,

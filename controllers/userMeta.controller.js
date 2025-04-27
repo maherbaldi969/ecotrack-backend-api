@@ -30,6 +30,27 @@ async function getStats(req, res) {
   res.status(501).json({ error: 'Not implemented' });
 }
 async function uploadProfileImage(req, res) {
+  const MAX_RETRIES = 3;
+
+  async function executeWithRetry(sql, params) {
+    let attempt = 0;
+    while (attempt < MAX_RETRIES) {
+      try {
+        return await pool.execute(sql, params);
+      } catch (error) {
+        if (error.code === 'ECONNRESET') {
+          console.warn(`ECONNRESET error on attempt ${attempt + 1} for query: ${sql}. Retrying...`);
+          attempt++;
+          if (attempt === MAX_RETRIES) {
+            throw error;
+          }
+        } else {
+          throw error;
+        }
+      }
+    }
+  }
+
   try {
     const user_id = req.params.userId;
     if (!req.file) {
@@ -43,7 +64,7 @@ async function uploadProfileImage(req, res) {
       WHERE user_id = ? AND meta_key = 'profile_image'
       LIMIT 1
     `;
-    const [rows] = await pool.execute(checkSql, [user_id]);
+    const [rows] = await executeWithRetry(checkSql, [user_id]);
 
     if (rows.length > 0) {
       const updateSql = `
@@ -51,18 +72,22 @@ async function uploadProfileImage(req, res) {
         SET meta_value = ?
         WHERE umeta_id = ?
       `;
-      await pool.execute(updateSql, [imageUrl, rows[0].umeta_id]);
+      await executeWithRetry(updateSql, [imageUrl, rows[0].umeta_id]);
     } else {
       const insertSql = `
         INSERT INTO wp_usermeta (user_id, meta_key, meta_value)
         VALUES (?, 'profile_image', ?)
       `;
-      await pool.execute(insertSql, [user_id, imageUrl]);
+      await executeWithRetry(insertSql, [user_id, imageUrl]);
     }
 
     res.json({ message: 'Profile image uploaded successfully', imageUrl });
   } catch (error) {
-    console.error('Error uploading profile image:', error);
+    if (error.code === 'ECONNRESET') {
+      console.error('Connection reset error during profile image upload:', error);
+    } else {
+      console.error('Error uploading profile image:', error);
+    }
     res.status(500).json({ error: 'Failed to upload profile image' });
   }
 }

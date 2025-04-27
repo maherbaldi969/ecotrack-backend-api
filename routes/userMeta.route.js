@@ -29,7 +29,10 @@ const upload = multer({
       return cb(new Error('Only image files are allowed!'), false);
     }
     cb(null, true);
-  }
+  },
+  // Fix for MulterError: Unexpected field
+  // Accept only the field name 'profileImage'
+  fields: [{ name: 'profileImage', maxCount: 1 }]
 });
 
 // Existing GET routes
