@@ -27,7 +27,6 @@ app.get('/test', (req, res) => {
 const authRoutes = require('./routes/auth.route');
 const messagesRoutes = require('./routes/messages.route');
 const toursRoutes = require('./routes/tours.route');
-const alertsRoutes = require('./routes/alerts.route');
 const supportTicketsRoutes = require('./routes/supportTickets.route');
 const offlineCacheRoutes = require('./routes/offlineCache.route');
 const socialSharesRoutes = require('./routes/socialShares.route');
@@ -35,12 +34,20 @@ const commentsRoutes = require('./routes/comments.route');
 const reviewsRoutes = require('./routes/reviews.route');
 const guideRatingsRoutes = require('./routes/guideRatings.route');
 const userMetaRoutes = require('./routes/userMeta.route');
+const alertsRoutes = require('./routes/alerts.route');
+const userPreferencesRoutes = require('./routes/userPreferences.route');
+const recommendationsRoutes = require('./routes/recommendations.route');
+const searchRoutes = require('./routes/search.route');
+
 
 // TODO: Import and use routes here
 app.use('/auth', authRoutes);
 app.use('/messages', messagesRoutes);
 app.use('/tours', toursRoutes);
-app.use('/', alertsRoutes);
+app.use('/alerts', alertsRoutes);
+app.use('/user/preferences', userPreferencesRoutes);
+app.use('/recommendations', recommendationsRoutes);
+app.use('/api/search', searchRoutes);
 app.use('/api/support/tickets', supportTicketsRoutes);
 app.use('/offline-cache', offlineCacheRoutes);
 app.use('/social-shares', socialSharesRoutes);

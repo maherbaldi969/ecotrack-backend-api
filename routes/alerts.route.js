@@ -2,22 +2,19 @@ const express = require('express');
 const router = express.Router();
 const alertsController = require('../controllers/alerts.controller');
 
-// Create a new alert (manual or automatic)
-router.post('/api/alertes', alertsController.declencherAlerte);
+// Create a new alert
+router.post('/alerts', alertsController.createAlert);
 
-// Get active alerts (all users, no user filter)
-router.get('/api/alertes/actives', alertsController.getAlertesActives);
+// Get all alerts
+router.get('/alerts', alertsController.getAllAlerts);
 
-// Mark an alert as seen by the user
-router.patch('/api/alertes/:alert_id/seen', alertsController.marquerCommeVue);
+// Get a specific alert by id
+router.get('/alerts/:id', alertsController.getAlertById);
 
-// Synchronize offline cached alerts
-router.post('/api/alertes/sync', alertsController.synchroniserAlertesHorsLigne);
+// Update an alert by id
+router.put('/alerts/:id', alertsController.updateAlert);
 
-// Delete or cancel an alert (admin or automatic)
-router.delete('/api/alertes/:alert_id', alertsController.supprimerAlerte);
-
-  // Get alert history
-  router.get('/api/alertes/history', alertsController.fetchAlertHistory);
+// Delete an alert by id
+router.delete('/alerts/:id', alertsController.deleteAlert);
 
 module.exports = router;
