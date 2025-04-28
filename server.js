@@ -1,7 +1,16 @@
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const bodyParser = require('body-parser');
+require("dotenv").config();
+const express = require("express");
+const cors = require("cors");
+const pool = require("./config/db");
+const bodyParser = require("body-parser");
+const bookingRoutes = require("./routes/bookingRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
+
+const reviewsRoutes = require("./routes/reviewsRoutes");
+const guideRatingsRoutes = require("./routes/guideRatingsRoutes");
+const preferencesRoutes = require("./routes/preferencesRoutes");
+const recommendationsRoutes = require("./routes/recommendationsRoutes");
+const activityRoutes = require("./routes/activityRoutes");
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -15,8 +24,8 @@ const path = require('path');
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Basic route
-app.get('/', (req, res) => {
-  res.json({ message: 'Welcome to Ecotrack Backend API' });
+app.get("/", (req, res) => {
+  res.json({ message: "Welcome to Ecotrack Backend API" });
 });
 
 // Test route
@@ -56,6 +65,7 @@ app.use('/reviews', reviewsRoutes);
 app.use('/guide-ratings', guideRatingsRoutes);
 app.use('/user-meta', userMetaRoutes);
 
+<<<<<<< HEAD
 const server = app.listen(port, () => {
   console.log(`Server is running on port ${port}`);
 });
@@ -68,3 +78,28 @@ server.on('error', (error) => {
     console.error('Server error:', error);
   }
 });
+=======
+app.use("/reviews", reviewsRoutes);
+app.use("/guide-ratings", guideRatingsRoutes);
+app.use("/preferences", preferencesRoutes);
+app.use("/recommendations", recommendationsRoutes);
+app.use("/history", activityRoutes);
+
+app.use("/booking", bookingRoutes);
+app.use("/payment", paymentRoutes);
+
+app.listen(port, () => {
+  console.log(`Server is running on port ${port}`);
+});
+
+// Pour tester la connection de base
+
+(async () => {
+  try {
+    const [rows] = await pool.query("SELECT 1");
+    console.log("Database connection successful:", rows);
+  } catch (err) {
+    console.error("Database connection failed:", err.message);
+  }
+})();
+>>>>>>> 1c14080380d259b8017e9bc27352f68a718959b3
