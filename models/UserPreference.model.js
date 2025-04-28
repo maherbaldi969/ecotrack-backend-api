@@ -14,10 +14,10 @@ const UserPreference = {
     `;
     const values = [
       userId,
-      data.activity_types || null,
+      data.activity_types ? JSON.stringify(data.activity_types) : null,
       data.duration || null,
       data.budget || null,
-      data.languages || null
+      data.languages ? JSON.stringify(data.languages) : null
     ];
     const [result] = await pool.query(sql, values);
     return result.insertId;
@@ -30,10 +30,10 @@ const UserPreference = {
       WHERE user_id = ?
     `;
     const values = [
-      data.activity_types || null,
+      data.activity_types ? JSON.stringify(data.activity_types) : null,
       data.duration || null,
       data.budget || null,
-      data.languages || null,
+      data.languages ? JSON.stringify(data.languages) : null,
       userId
     ];
     const [result] = await pool.query(sql, values);

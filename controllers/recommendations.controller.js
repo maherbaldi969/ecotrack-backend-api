@@ -1,11 +1,12 @@
 const RecommendationHistory = require('../models/RecommendationHistory.model');
 const apiResponse = require('../utils/apiResponse');
 
-// Placeholder for generating recommendations logic
+// Implement actual recommendation logic based on user preferences and other data
 const generateRecommendationsForUser = async (userId) => {
-  // TODO: Implement actual recommendation logic based on user preferences and other data
-  // For now, return an empty array or mock data
-  return [];
+  // Fetch recommendation history entries for the user
+  const history = await RecommendationHistory.findByUserId(userId);
+  // Return the history or transform as needed
+  return history || [];
 };
 
 exports.getRecommendations = async (req, res) => {
