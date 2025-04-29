@@ -8,7 +8,19 @@ router.get('/', messagesController.getAllMessages);
 // GET message by id
 router.get('/:id', messagesController.getMessageById);
 
+// GET messages between two users
+router.get('/between/:senderId/:receiverId', messagesController.getMessages);
+
+// GET recent conversations for a user
+router.get('/recent/:userId', messagesController.getRecentConversations);
+
 // POST create a new message
 router.post('/', messagesController.createMessage);
+
+// DELETE a message by id
+router.delete('/:id', messagesController.deleteMessage);
+
+// PUT update a message by id
+router.put('/:id', messagesController.updateMessage);
 
 module.exports = router;
