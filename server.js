@@ -7,7 +7,7 @@ const path = require("path");
 
 const app = express();
 const port = process.env.PORT || 3000;
-
+//555
 // Middleware
 app.use(cors());
 app.use(bodyParser.json());
@@ -87,9 +87,7 @@ server.on("error", (error) => {
     console.error("Server error:", error);
   }
 });
-
 // Pour tester la connection de base
-
 (async () => {
   try {
     const [rows] = await pool.query("SELECT 1");
@@ -98,3 +96,4 @@ server.on("error", (error) => {
     console.error("Database connection failed:", err.message);
   }
 })();
+
