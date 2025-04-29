@@ -33,7 +33,6 @@ const commentsRoutes = require("./routes/comments.route");
 const reviewsRoutes = require("./routes/reviews.route");
 const guideRatingsRoutes = require("./routes/guideRatings.route");
 const userMetaRoutes = require("./routes/userMeta.route");
-const alertsRoutes = require("./routes/alerts.route");
 const userPreferencesRoutes = require("./routes/userPreferences.route");
 const searchRoutes = require("./routes/search.route");
 const bookingRoutes = require("./routes/bookingRoutes");
@@ -42,13 +41,13 @@ const preferencesRoutes = require("./routes/preferencesRoutes");
 const activityRoutes = require("./routes/activityRoutes");
 const recommendationsRoutes = require("./routes/recommendations.route");
 
-
+const alertsRoutes = require("./routes/alerts.route");
+const evaluationsRoutes = require("./routes/evaluations");
 
 // Use routes
 app.use("/auth", authRoutes);
 app.use("/messages", messagesRoutes);
 app.use("/tours", toursRoutes);
-app.use("/alerts", alertsRoutes);
 app.use("/user/preferences", userPreferencesRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/support/tickets", supportTicketsRoutes);
@@ -63,6 +62,8 @@ app.use("/history", activityRoutes);
 app.use("/booking", bookingRoutes);
 app.use("/payment", paymentRoutes);
 app.use("/recommendations", recommendationsRoutes);
+app.use("/api/alertes", alertsRoutes);
+app.use("/api/evaluations", evaluationsRoutes);
 // Enregistrement des routes
 app.use('/api/recommendations', recommendationsRoutes);
 
