@@ -40,6 +40,7 @@ const bookingRoutes = require("./routes/bookingRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const preferencesRoutes = require("./routes/preferencesRoutes");
 const activityRoutes = require("./routes/activityRoutes");
+const recommendationsRoutes = require("./routes/recommendations.route");
 
 // Use routes
 app.use("/auth", authRoutes);
@@ -59,6 +60,7 @@ app.use("/preferences", preferencesRoutes);
 app.use("/history", activityRoutes);
 app.use("/booking", bookingRoutes);
 app.use("/payment", paymentRoutes);
+app.use("/recommendations", recommendationsRoutes);
 
 // Gestion des erreurs 404
 app.use((req, res) => {
