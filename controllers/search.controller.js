@@ -7,17 +7,29 @@ exports.manualSearch = async (req, res) => {
     if (!query) {
       return apiResponse.error(res, null, 'Paramètre query requis', 400);
     }
-    // Simple search example: search in wp_posts post_title and post_content
+
+    const likeQuery = `%${query}%`;
+
     const sql = `
-      SELECT ID, post_title, post_content
-      FROM wp_posts
-      WHERE post_title LIKE ? OR post_content LIKE ?
+      SELECT p.ID, p.post_title, p.post_excerpt, p.post_type
+      FROM wp_posts p
+      LEFT JOIN wp_postmeta m ON p.ID = m.post_id
+      WHERE p.post_status = 'publish'
+        AND p.post_type IN ('randonnee', 'guide')
+        AND (
+          p.post_title LIKE ?
+          OR p.post_excerpt LIKE ?
+          OR m.meta_value LIKE ?
+        )
+      GROUP BY p.ID
+      ORDER BY p.post_date DESC
       LIMIT 50
     `;
-    const likeQuery = '%' + query + '%';
-    const [rows] = await pool.query(sql, [likeQuery, likeQuery]);
+
+    const [rows] = await pool.query(sql, [likeQuery, likeQuery, likeQuery]);
     return apiResponse.success(res, rows, 'Résultats de la recherche manuelle');
   } catch (error) {
+    console.error('Erreur recherche manuelle :', error);
     return apiResponse.error(res, error, 'Erreur lors de la recherche manuelle');
   }
 };

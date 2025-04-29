@@ -1,56 +1,68 @@
-const Alert = require('../models/Alert.model');
-const apiResponse = require('../utils/apiResponse');
+const db = require('../config/db');
 
+// 1. Récupérer toutes les alertes pour un utilisateur
+exports.getAlertsByUser = async (req, res) => {
+  const { userId } = req.params;
+  try {
+    const [rows] = await db.query(
+      'SELECT * FROM ec_alerte WHERE user_id = ? ORDER BY created_at DESC',
+      [userId]
+    );
+    res.status(200).json(rows);
+  } catch (err) {
+    console.error('Erreur lors de la récupération des alertes:', err);
+    res.status(500).json({ error: 'Erreur lors de la récupération des alertes' });
+  }
+};
+
+// 2. Créer une nouvelle alerte
 exports.createAlert = async (req, res) => {
+  const { user_id, title, message } = req.body;
   try {
-    const alertId = await Alert.create(req.body);
-    return apiResponse.success(res, { id: alertId }, 'Alerte créée avec succès');
-  } catch (error) {
-    return apiResponse.error(res, error, 'Échec de la création de l\'alerte');
+    const [result] = await db.query(
+      'INSERT INTO ec_alerte (user_id, title, message) VALUES (?, ?, ?)',
+      [user_id, title, message]
+    );
+    // Fetch the inserted alert by insertId
+    const [rows] = await db.query('SELECT * FROM ec_alerte WHERE id = ?', [result.insertId]);
+    res.status(201).json(rows[0]);
+  } catch (err) {
+    console.error('Erreur lors de la création de l\'alerte:', err);
+    res.status(500).json({ error: 'Erreur lors de la création de l\'alerte' });
   }
 };
 
-exports.getAllAlerts = async (req, res) => {
+// 3. Mettre à jour le statut d'une alerte
+exports.updateAlertStatus = async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
   try {
-    const alerts = await Alert.findAll();
-    return apiResponse.success(res, alerts, 'Alertes récupérées avec succès');
-  } catch (error) {
-    return apiResponse.error(res, error, 'Échec de la récupération des alertes');
-  }
-};
-
-exports.getAlertById = async (req, res) => {
-  try {
-    const alert = await Alert.findById(req.params.id);
-    if (!alert) {
-      return apiResponse.error(res, null, 'Alerte non trouvée', 404);
+    const [result] = await db.query(
+      'UPDATE ec_alerte SET status = ?, updated_at = NOW() WHERE id = ?',
+      [status, id]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Alerte non trouvée' });
     }
-    return apiResponse.success(res, alert, 'Alerte récupérée avec succès');
-  } catch (error) {
-    return apiResponse.error(res, error, 'Échec de la récupération de l\'alerte');
+    const [rows] = await db.query('SELECT * FROM ec_alerte WHERE id = ?', [id]);
+    res.status(200).json(rows[0]);
+  } catch (err) {
+    console.error('Erreur lors de la mise à jour de l\'alerte:', err);
+    res.status(500).json({ error: 'Erreur lors de la mise à jour de l\'alerte' });
   }
 };
 
-exports.updateAlert = async (req, res) => {
-  try {
-    const affectedRows = await Alert.update(req.params.id, req.body);
-    if (affectedRows === 0) {
-      return apiResponse.error(res, null, 'Alerte non trouvée ou pas de modifications', 404);
-    }
-    return apiResponse.success(res, null, 'Alerte mise à jour avec succès');
-  } catch (error) {
-    return apiResponse.error(res, error, 'Échec de la mise à jour de l\'alerte');
-  }
-};
-
+// 4. Supprimer une alerte
 exports.deleteAlert = async (req, res) => {
+  const { id } = req.params;
   try {
-    const affectedRows = await Alert.delete(req.params.id);
-    if (affectedRows === 0) {
-      return apiResponse.error(res, null, 'Alerte non trouvée', 404);
+    const [result] = await db.query('DELETE FROM ec_alerte WHERE id = ?', [id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Alerte non trouvée' });
     }
-    return apiResponse.success(res, null, 'Alerte supprimée avec succès');
-  } catch (error) {
-    return apiResponse.error(res, error, 'Échec de la suppression de l\'alerte');
+    res.status(200).json({ message: 'Alerte supprimée avec succès' });
+  } catch (err) {
+    console.error('Erreur lors de la suppression de l\'alerte:', err);
+    res.status(500).json({ error: 'Erreur lors de la suppression de l\'alerte' });
   }
 };
