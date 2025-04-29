@@ -1,44 +1,42 @@
+const db = require('../config/db');
 const RecommendationHistory = require('../models/RecommendationHistory.model');
-const apiResponse = require('../utils/apiResponse');
 
-// Implement actual recommendation logic based on user preferences and other data
-const generateRecommendationsForUser = async (userId) => {
-  // Fetch recommendation history entries for the user
-  const history = await RecommendationHistory.findByUserId(userId);
-  // Return the history or transform as needed
-  return history || [];
-};
-
+// Récupérer les recommandations pour un utilisateur
 exports.getRecommendations = async (req, res) => {
+  const userId = req.params.userId;
   try {
-    const userId = req.params.userId;
-    const recommendations = await generateRecommendationsForUser(userId);
-    return apiResponse.success(res, recommendations, 'Recommandations générées avec succès');
+    // Change table name to ec_recommendations_history and adjust query to fetch recommendations
+    const [rows] = await db.query(
+      'SELECT recommendation_type, item_id, created_at FROM ec_recommendations_history WHERE user_id = ? ORDER BY created_at DESC',
+      [userId]
+    );
+    res.status(200).json({ data: rows });
   } catch (error) {
-    return apiResponse.error(res, error, 'Erreur lors de la génération des recommandations');
+    console.error('Erreur lors de la récupération des recommandations:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
   }
 };
 
 exports.saveRecommendationHistory = async (req, res) => {
+  const { user_id, recommendation_type, item_id } = req.body;
   try {
-    const data = req.body;
-    if (!data.user_id || !data.recommendation_type || !data.item_id) {
-      return apiResponse.error(res, null, 'user_id, recommendation_type et item_id sont requis', 400);
-    }
-    const insertId = await RecommendationHistory.create(data);
-    return apiResponse.success(res, { id: insertId }, 'Historique de recommandation enregistré avec succès');
+    await RecommendationHistory.create({ user_id, recommendation_type, item_id });
+    res.status(201).json({ message: 'Historique enregistré avec succès' });
   } catch (error) {
-    return apiResponse.error(res, error, 'Erreur lors de l\'enregistrement de l\'historique de recommandation');
+    console.error('Erreur lors de l\'enregistrement de l\'historique:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
   }
 };
 
 exports.refreshRecommendations = async (req, res) => {
+  const userId = req.params.userId;
   try {
-    const userId = req.params.userId;
-    // TODO: Implement logic to refresh recommendations based on new activities or consultations
-    // For now, just return success
-    return apiResponse.success(res, null, 'Recommandations mises à jour avec succès');
+    // Stored procedure refresh_recommendations does not exist
+    // Placeholder logic for refreshing recommendations
+    console.warn('refresh_recommendations stored procedure not found. Refresh logic not implemented.');
+    res.status(200).json({ message: 'Refresh recommendations feature not implemented yet.' });
   } catch (error) {
-    return apiResponse.error(res, error, 'Erreur lors de la mise à jour des recommandations');
+    console.error('Erreur lors du rafraîchissement des recommandations:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
   }
 };
