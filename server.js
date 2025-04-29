@@ -79,9 +79,22 @@ const server = app.listen(port, () => {
 
 server.on("error", (error) => {
   if (error.code === "EADDRINUSE") {
-    console.error(`Port ${port} is already in use. Please free the port and try again.`);
+    console.error(
+      `Port ${port} is already in use. Please free the port and try again.`
+    );
     process.exit(1);
   } else {
     console.error("Server error:", error);
   }
 });
+
+// Pour tester la connection de base
+
+(async () => {
+  try {
+    const [rows] = await pool.query("SELECT 1");
+    console.log("Database connection successful:", rows);
+  } catch (err) {
+    console.error("Database connection failed:", err.message);
+  }
+})();
