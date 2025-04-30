@@ -7,7 +7,7 @@ const path = require("path");
 
 const app = express();
 const port = process.env.PORT || 3000;
-
+//555
 // Middleware
 app.use(cors());
 app.use(bodyParser.json());
@@ -80,9 +80,12 @@ const server = app.listen(port, () => {
 
 server.on("error", (error) => {
   if (error.code === "EADDRINUSE") {
-    console.error(`Port ${port} is already in use. Please free the port and try again.`);
+    console.error(
+      `Port ${port} is already in use. Please free the port and try again.`
+    );
     process.exit(1);
   } else {
     console.error("Server error:", error);
   }
 });
+

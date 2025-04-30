@@ -104,5 +104,3 @@ exports.filterTours = async (req, res) => {
     return apiResponse.error(res, error, 'Failed to filter tours');
   }
 };
-
-
