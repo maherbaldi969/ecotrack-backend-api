@@ -6,6 +6,7 @@ const guidesController = require('../controllers/guides.controller');
 router.get('/', guidesController.getAllGuides);
 
 // POST create a new guide
-router.post('/', guidesController.createGuide);
+// Remove or comment out the POST route since createGuide is undefined
+// router.post('/', guidesController.createGuide);
 
 module.exports = router;

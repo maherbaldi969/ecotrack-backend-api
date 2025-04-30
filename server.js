@@ -40,6 +40,7 @@ const paymentRoutes = require("./routes/paymentRoutes");
 const preferencesRoutes = require("./routes/preferencesRoutes");
 const activityRoutes = require("./routes/activityRoutes");
 const recommendationsRoutes = require("./routes/recommendations.route");
+const guidesRoutes = require("./routes/guides.route");
 
 const alertsRoutes = require("./routes/alerts.route");
 const evaluationsRoutes = require("./routes/evaluations");
@@ -62,6 +63,7 @@ app.use("/history", activityRoutes);
 app.use("/booking", bookingRoutes);
 app.use("/payment", paymentRoutes);
 app.use("/recommendations", recommendationsRoutes);
+app.use("/guides", guidesRoutes);
 app.use("/api/alertes", alertsRoutes);
 app.use("/api/evaluations", evaluationsRoutes);
 // Enregistrement des routes
