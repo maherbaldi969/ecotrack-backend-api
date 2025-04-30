@@ -60,3 +60,27 @@ exports.getReservationsUtilisateur = async (req, res) => {
     res.status(500).json({ error: 'Error retrieving bookings', details: err.message });
   }
 };
+
+
+exports.getReservations = async (req, res) => {
+  try {
+    const [bookings] = await pool.query(
+      `SELECT b.*, u.display_name AS guide_name, t.title AS tour_title
+       FROM ec_bookings b
+       JOIN wp_users u ON b.guide_id = u.ID
+       JOIN ec_tours t ON b.tour_id = t.id`
+    );
+
+    if (!bookings || bookings.length === 0) {
+      return res.status(404).json({ message: 'No reservations found' });
+    }
+
+    res.status(200).json(bookings);
+  } catch (err) {
+    console.error('Error retrieving bookings:', err);
+    res.status(500).json({ 
+      error: 'Error retrieving bookings', 
+      details: err.message 
+    });
+  }
+};

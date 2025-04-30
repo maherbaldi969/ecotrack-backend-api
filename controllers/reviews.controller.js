@@ -1,4 +1,4 @@
-const pool = require('../config/db');
+const pool = require("../config/db");
 
 async function soumettreAvis(req, res) {
   try {
@@ -11,8 +11,8 @@ async function soumettreAvis(req, res) {
     const [result] = await pool.execute(sql, [comment_id, rating, reviewDate]);
     res.status(201).json({ insertId: result.insertId });
   } catch (error) {
-    console.error('Error submitting review:', error);
-    res.status(500).json({ error: 'Failed to submit review' });
+    console.error("Error submitting review:", error);
+    res.status(500).json({ error: "Failed to submit review" });
   }
 }
 
@@ -28,11 +28,11 @@ async function calculerNoteMoyenne(req, res) {
     if (rows.length > 0) {
       res.json({ average_rating: rows[0].average_rating });
     } else {
-      res.status(404).json({ error: 'No reviews found for this comment' });
+      res.status(404).json({ error: "No reviews found for this comment" });
     }
   } catch (error) {
-    console.error('Error calculating average rating:', error);
-    res.status(500).json({ error: 'Failed to calculate average rating' });
+    console.error("Error calculating average rating:", error);
+    res.status(500).json({ error: "Failed to calculate average rating" });
   }
 }
 
@@ -40,7 +40,9 @@ async function filtrerAvisParMotCle(req, res) {
   try {
     const keyword = req.query.keyword;
     if (!keyword) {
-      return res.status(400).json({ error: 'Keyword query parameter is required' });
+      return res
+        .status(400)
+        .json({ error: "Keyword query parameter is required" });
     }
     const sql = `
       SELECT r.*
@@ -48,11 +50,11 @@ async function filtrerAvisParMotCle(req, res) {
       JOIN wp_comments c ON r.comment_id = c.comment_ID
       WHERE c.comment_content LIKE ?
     `;
-    const [rows] = await pool.execute(sql, ['%' + keyword + '%']);
+    const [rows] = await pool.execute(sql, ["%" + keyword + "%"]);
     res.json(rows);
   } catch (error) {
-    console.error('Error filtering reviews:', error);
-    res.status(500).json({ error: 'Failed to filter reviews' });
+    console.error("Error filtering reviews:", error);
+    res.status(500).json({ error: "Failed to filter reviews" });
   }
 }
 

@@ -92,3 +92,13 @@ server.on("error", (error) => {
     console.error("Server error:", error);
   }
 });
+// Pour tester la connection de base
+(async () => {
+  try {
+    const [rows] = await pool.query("SELECT 1");
+    console.log("Database connection successful:", rows);
+  } catch (err) {
+    console.error("Database connection failed:", err.message);
+  }
+})();
+
