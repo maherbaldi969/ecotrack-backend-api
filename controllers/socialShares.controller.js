@@ -1,48 +1,63 @@
 const pool = require('../config/db');
+const apiResponse = require('../utils/apiResponse');
 
-exports.partagerSurReseau = async (req, res) => {
-  const { user_id, post_id, platform } = req.body;
-
-  if (!user_id || !post_id || !platform) {
-    return res.status(400).json({ error: 'Missing required fields' });
-  }
-
+exports.createShare = async (req, res) => {
+  const { user_id, media_type, platform, file_path, share_status } = req.body;
   try {
-    const query = `
-      INSERT INTO ec_social_shares (user_id, post_id, platform, shared_at)
-      VALUES (?, ?, ?, NOW())
+    const sql = `
+      INSERT INTO wp_social_shares (user_id, media_type, platform, file_path, share_status)
+      VALUES (?, ?, ?, ?, ?)
     `;
-    await pool.query(query, [user_id, post_id, platform]);
-    res.status(201).json({ message: 'Share logged successfully' });
+    const [result] = await pool.query(sql, [user_id, media_type, platform, file_path, share_status || 'success']);
+    return apiResponse.success(res, { id: result.insertId }, 'Social share recorded successfully');
   } catch (error) {
-    console.error('Error logging share:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error creating social share:', error);
+    return apiResponse.error(res, error, 'Failed to create social share');
   }
 };
 
-exports.getPartagesUtilisateur = async (req, res) => {
-  const userId = req.params.userId;
-
+exports.getSharesByUser = async (req, res) => {
+  const { userId } = req.params;
   try {
-    const query = `
-      SELECT id, post_id, platform, shared_at
-      FROM ec_social_shares
-      WHERE user_id = ?
-      ORDER BY shared_at DESC
+    const sql = `
+      SELECT * FROM wp_social_shares WHERE user_id = ? ORDER BY created_at DESC
     `;
-    const [rows] = await pool.query(query, [userId]);
-    res.json(rows);
+    const [rows] = await pool.query(sql, [userId]);
+    return apiResponse.success(res, rows, 'Social shares retrieved successfully');
   } catch (error) {
-    console.error('Error fetching share history:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error fetching social shares by user:', error);
+    return apiResponse.error(res, error, 'Failed to retrieve social shares');
   }
 };
 
-exports.genererLienPartage = (req, res) => {
-  const postId = req.params.postId;
+exports.getStatistics = async (req, res) => {
+  try {
+    const sql = `
+      SELECT platform, media_type, COUNT(*) AS total
+      FROM wp_social_shares
+      GROUP BY platform, media_type
+    `;
+    const [rows] = await pool.query(sql);
+    return apiResponse.success(res, rows, 'Social shares statistics retrieved successfully');
+  } catch (error) {
+    console.error('Error fetching social shares statistics:', error);
+    return apiResponse.error(res, error, 'Failed to retrieve social shares statistics');
+  }
+};
 
-  const baseUrl = process.env.FRONTEND_BASE_URL || 'https://yourfrontend.com/posts';
-  const shareLink = `${baseUrl}/${postId}?ref=ecotrack_share`;
-
-  res.json({ shareLink });
+exports.deleteShare = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const sql = `
+      DELETE FROM wp_social_shares WHERE id = ?
+    `;
+    const [result] = await pool.query(sql, [id]);
+    if (result.affectedRows === 0) {
+      return apiResponse.error(res, null, 'Social share not found', 404);
+    }
+    return apiResponse.success(res, null, 'Social share deleted successfully');
+  } catch (error) {
+    console.error('Error deleting social share:', error);
+    return apiResponse.error(res, error, 'Failed to delete social share');
+  }
 };
