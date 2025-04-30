@@ -10,3 +10,13 @@ exports.getAllGuides = async (req, res) => {
     return apiResponse.error(res, error, 'Failed to retrieve guides');
   }
 };
+
+exports.getTourGuidesWithNames = async (req, res) => {
+  try {
+    const tourGuides = await User.getTourGuidesWithNames();
+    return apiResponse.success(res, tourGuides, 'List of tour guides with names retrieved successfully');
+  } catch (error) {
+    console.error('Error fetching tour guides with names:', error);
+    return apiResponse.error(res, error, 'Failed to retrieve tour guides with names');
+  }
+};

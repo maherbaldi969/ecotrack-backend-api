@@ -29,9 +29,6 @@ const toursRoutes = require("./routes/tours.route");
 const supportTicketsRoutes = require("./routes/supportTickets.route");
 const offlineCacheRoutes = require("./routes/offlineCache.route");
 const socialSharesRoutes = require("./routes/socialShares.route");
-const commentsRoutes = require("./routes/comments.route");
-const reviewsRoutes = require("./routes/reviews.route");
-const guideRatingsRoutes = require("./routes/guideRatings.route");
 const userMetaRoutes = require("./routes/userMeta.route");
 const userPreferencesRoutes = require("./routes/userPreferences.route");
 const searchRoutes = require("./routes/search.route");
@@ -54,9 +51,6 @@ app.use("/api/search", searchRoutes);
 app.use("/api/support/tickets", supportTicketsRoutes);
 app.use("/offline-cache", offlineCacheRoutes);
 app.use("/social-shares", socialSharesRoutes);
-app.use("/comments", commentsRoutes);
-app.use("/reviews", reviewsRoutes);
-app.use("/guide-ratings", guideRatingsRoutes);
 app.use("/user-meta", userMetaRoutes);
 app.use("/preferences", preferencesRoutes);
 app.use("/history", activityRoutes);
@@ -94,13 +88,4 @@ server.on("error", (error) => {
     console.error("Server error:", error);
   }
 });
-// Pour tester la connection de base
-(async () => {
-  try {
-    const [rows] = await pool.query("SELECT 1");
-    console.log("Database connection successful:", rows);
-  } catch (err) {
-    console.error("Database connection failed:", err.message);
-  }
-})();
 
