@@ -4,10 +4,8 @@ const apiResponse = require('../utils/apiResponse');
 exports.getAllTours = async (req, res) => {
   try {
     const [rows] = await pool.query(`
-      SELECT t.id, t.wp_post_id, t.title, t.description, t.location_point, t.duration, t.price, p.post_title, p.post_content
-      FROM ec_tours t
-      LEFT JOIN wp_posts p ON t.wp_post_id = p.ID
-      WHERE p.post_type = 'tour' AND p.post_status = 'publish'
+      SELECT id, wp_post_id, title, description, location_point, duration, price
+      FROM ec_tours
     `);
     return apiResponse.success(res, rows, 'Tours retrieved successfully');
   } catch (error) {
