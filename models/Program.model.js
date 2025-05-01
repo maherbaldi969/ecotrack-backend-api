@@ -58,6 +58,21 @@ const Program = {
     return result.affectedRows;
   },
 
+  update: async (id, user_id, data) => {
+    // Build dynamic query based on data keys
+    const fields = [];
+    const values = [];
+    for (const key in data) {
+      fields.push(`${key} = ?`);
+      values.push(data[key]);
+    }
+    if (fields.length === 0) return 0;
+    const sql = `UPDATE ec_programs SET ${fields.join(', ')} WHERE id = ? AND user_id = ?`;
+    values.push(id, user_id);
+    const [result] = await pool.execute(sql, values);
+    return result.affectedRows;
+  },
+
   deleteByIdAndUser: async (id, user_id) => {
     const sql = 'DELETE FROM ec_programs WHERE id = ? AND user_id = ?';
     const [result] = await pool.execute(sql, [id, user_id]);

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const apiResponse = require('../utils/apiResponse');
+const pool = require('../config/db');
 
 const Program = require('../models/Program.model');
 const Activity = require('../models/Activity.model');
@@ -82,7 +83,7 @@ router.get('/activities/filter', async (req, res) => {
     `;
 
     const params = [...categories, duration, budget];
-    const [rows] = await Activity.pool.execute(sql, params);
+    const [rows] = await pool.execute(sql, params);
     return apiResponse.success(res, rows);
   } catch (err) {
     return apiResponse.error(res, err.message);
@@ -118,15 +119,18 @@ router.post('/programs/:id/activities', async (req, res) => {
   }
 });
 
-// PUT /programs/:id - update program name
+// PUT /programs/:id - update program details
 router.put('/programs/:id', async (req, res) => {
   const id = req.params.id;
-  const { user_id, name } = req.body;
-  if (!user_id || !name) {
-    return apiResponse.error(res, 'Missing user_id or name in request body');
+  const { user_id, ...updateData } = req.body;
+  if (!user_id) {
+    return apiResponse.error(res, 'Missing user_id in request body');
+  }
+  if (Object.keys(updateData).length === 0) {
+    return apiResponse.error(res, 'No update data provided');
   }
   try {
-    const affectedRows = await Program.updateName(id, user_id, name);
+    const affectedRows = await Program.update(id, user_id, updateData);
     if (affectedRows === 0) {
       return apiResponse.error(res, 'Program not found or no changes made');
     }
