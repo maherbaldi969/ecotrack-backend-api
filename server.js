@@ -40,6 +40,8 @@ const guidesRoutes = require("./routes/guides.route");
 const socialSharesRoutes = require("./routes/socialShares.route");
 const partnerOffersRoutes = require("./routes/partnerOffers.route");
 const userOfferActivationsRoutes = require("./routes/userOfferActivations.route");
+const programsActivitiesRoutes = require("./routes/programsActivities.route");
+const preferenceProgrammeRoutes = require("./routes/preferenceProgramme.route");
 
 const alertsRoutes = require("./routes/alerts.route");
 const evaluationsRoutes = require("./routes/evaluations");
@@ -47,6 +49,8 @@ const evaluationsRoutes = require("./routes/evaluations");
 // Use routes
 app.use("/auth", authRoutes);
 app.use("/messages", messagesRoutes);
+app.use("/programs-activities", programsActivitiesRoutes);
+app.use("/preference-programme", preferenceProgrammeRoutes);
 app.use("/tours", toursRoutes);
 app.use("/user/preferences", userPreferencesRoutes);
 app.use("/api/search", searchRoutes);
