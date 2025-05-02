@@ -36,6 +36,7 @@ app.get("/test", (req, res) => {
 const authRoutes = require("./routes/auth.route");
 const messagesRoutes = require("./routes/messages.route");
 const toursRoutes = require("./routes/tours.route");
+const toursImagesRoutes = require("./routes/toursimages.route");
 const supportTicketsRoutes = require("./routes/supportTickets.route");
 const offlineCacheRoutes = require("./routes/offlineCache.route");
 const userMetaRoutes = require("./routes/userMeta.route");
@@ -62,6 +63,7 @@ app.use("/messages", messagesRoutes);
 app.use("/programs-activities", programsActivitiesRoutes);
 app.use("/preference-programme", preferenceProgrammeRoutes);
 app.use("/tours", toursRoutes);
+app.use("/tours/:tourId/images", toursImagesRoutes);
 app.use("/user/preferences", userPreferencesRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/support/tickets", supportTicketsRoutes);
