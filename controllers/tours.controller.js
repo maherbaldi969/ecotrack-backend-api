@@ -1,5 +1,5 @@
-const pool = require('../config/db');
-const apiResponse = require('../utils/apiResponse');
+const pool = require("../config/db");
+const apiResponse = require("../utils/apiResponse");
 
 exports.getAllTours = async (req, res) => {
   try {
@@ -15,7 +15,7 @@ exports.getAllTours = async (req, res) => {
 
 exports.createTour = async (req, res) => {
   // TODO: Implement logic to create a new tour
-  res.json({ message: 'Create tour - not implemented yet' });
+  res.json({ message: "Create tour - not implemented yet" });
 };
 
 exports.getTourById = async (req, res) => {
@@ -23,7 +23,8 @@ exports.getTourById = async (req, res) => {
   console.log(`Fetching tour with id: ${tourId}`);
 
   try {
-    const [rows] = await pool.query(`
+    const [rows] = await pool.query(
+      `
       SELECT 
         t.id,
         t.wp_post_id,
@@ -37,26 +38,28 @@ exports.getTourById = async (req, res) => {
       FROM ec_tours t
       LEFT JOIN wp_posts p ON t.wp_post_id = p.ID
       WHERE t.id = ?
-    `, [tourId]);
+    `,
+      [tourId]
+    );
 
-    console.log('Query result:', rows);
+    console.log("Query result:", rows);
 
     if (rows.length === 0) {
-      return apiResponse.error(res, null, 'Tour not found', 404);
+      return apiResponse.error(res, null, "Tour not found", 404);
     }
 
-    return apiResponse.success(res, rows[0], 'Tour retrieved successfully');
+    return apiResponse.success(res, rows[0], "Tour retrieved successfully");
   } catch (error) {
-    console.error('Error retrieving tour:', error);
-    return apiResponse.error(res, error, 'Failed to retrieve tour');
+    console.error("Error retrieving tour:", error);
+    return apiResponse.error(res, error, "Failed to retrieve tour");
   }
 };
-
 
 exports.getTourGuides = async (req, res) => {
   const tourId = req.params.id;
   try {
-    const [rows] = await pool.query(`
+    const [rows] = await pool.query(
+      `
       SELECT 
         u.ID AS guide_id, 
         u.display_name, 
@@ -68,16 +71,18 @@ exports.getTourGuides = async (req, res) => {
       FROM ec_tour_guides tg
       JOIN wp_users u ON tg.guide_id = u.ID
       WHERE tg.tour_id = ?
-    `, [tourId]);
+    `,
+      [tourId]
+    );
 
     if (rows.length === 0) {
-      return apiResponse.error(res, null, 'No guides found for this tour', 404);
+      return apiResponse.error(res, null, "No guides found for this tour", 404);
     }
 
-    return apiResponse.success(res, rows, 'Guides retrieved successfully');
+    return apiResponse.success(res, rows, "Guides retrieved successfully");
   } catch (error) {
-    console.error('Error retrieving tour guides:', error);
-    return apiResponse.error(res, error, 'Failed to retrieve guides for tour');
+    console.error("Error retrieving tour guides:", error);
+    return apiResponse.error(res, error, "Failed to retrieve guides for tour");
   }
 };
 
@@ -94,14 +99,18 @@ exports.filterTours = async (req, res) => {
     `;
     const params = [];
     if (langue) {
-      query += ' AND tg.language LIKE ?';
+      query += " AND tg.language LIKE ?";
       params.push(`%${langue}%`);
     }
     const [rows] = await pool.query(query, params);
-    return apiResponse.success(res, rows, 'Filtered tours retrieved successfully');
+    return apiResponse.success(
+      res,
+      rows,
+      "Filtered tours retrieved successfully"
+    );
   } catch (error) {
-    console.error('Error filtering tours:', error);
-    return apiResponse.error(res, error, 'Failed to filter tours');
+    console.error("Error filtering tours:", error);
+    return apiResponse.error(res, error, "Failed to filter tours");
   }
 };
 
@@ -109,25 +118,40 @@ exports.getTourMap = async (req, res) => {
   const tourId = req.params.id;
   try {
     // First get the wp_post_id for the tour
-    const [tourRows] = await pool.query(`
+    const [tourRows] = await pool.query(
+      `
       SELECT wp_post_id FROM ec_tours WHERE id = ?
-    `, [tourId]);
+    `,
+      [tourId]
+    );
     if (tourRows.length === 0) {
-      return apiResponse.error(res, null, 'Tour not found', 404);
+      return apiResponse.error(res, null, "Tour not found", 404);
     }
     const wpPostId = tourRows[0].wp_post_id;
     // Get the map file URL from wp_postmeta
-    const [metaRows] = await pool.query(`
+    const [metaRows] = await pool.query(
+      `
       SELECT meta_value FROM wp_postmeta WHERE post_id = ? AND meta_key = 'tour_map_file'
-    `, [wpPostId]);
+    `,
+      [wpPostId]
+    );
     if (metaRows.length === 0) {
-      return apiResponse.error(res, null, 'Map file not found for this tour', 404);
+      return apiResponse.error(
+        res,
+        null,
+        "Map file not found for this tour",
+        404
+      );
     }
     const mapUrl = metaRows[0].meta_value;
     // Redirect to the map file URL or send the URL in response
-    return apiResponse.success(res, { mapUrl }, 'Tour map file retrieved successfully');
+    return apiResponse.success(
+      res,
+      { mapUrl },
+      "Tour map file retrieved successfully"
+    );
   } catch (error) {
-    return apiResponse.error(res, error, 'Failed to retrieve tour map file');
+    return apiResponse.error(res, error, "Failed to retrieve tour map file");
   }
 };
 
@@ -135,22 +159,32 @@ exports.getTourReviews = async (req, res) => {
   const tourId = req.params.id;
   try {
     // Get wp_post_id for the tour
-    const [tourRows] = await pool.query(`
+    const [tourRows] = await pool.query(
+      `
       SELECT wp_post_id FROM ec_tours WHERE id = ?
-    `, [tourId]);
+    `,
+      [tourId]
+    );
     if (tourRows.length === 0) {
-      return apiResponse.error(res, null, 'Tour not found', 404);
+      return apiResponse.error(res, null, "Tour not found", 404);
     }
     const wpPostId = tourRows[0].wp_post_id;
     // Get comments for the tour from wp_comments
-    const [comments] = await pool.query(`
+    const [comments] = await pool.query(
+      `
       SELECT comment_author, comment_content, comment_date
       FROM wp_comments
       WHERE comment_post_ID = ?
       ORDER BY comment_date DESC
-    `, [wpPostId]);
-    return apiResponse.success(res, comments, 'Tour reviews retrieved successfully');
+    `,
+      [wpPostId]
+    );
+    return apiResponse.success(
+      res,
+      comments,
+      "Tour reviews retrieved successfully"
+    );
   } catch (error) {
-    return apiResponse.error(res, error, 'Failed to retrieve tour reviews');
+    return apiResponse.error(res, error, "Failed to retrieve tour reviews");
   }
 };
