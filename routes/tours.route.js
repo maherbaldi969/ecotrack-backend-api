@@ -2,20 +2,12 @@ const express = require("express");
 const router = express.Router();
 const toursController = require("../controllers/tours.controller");
 
-// GET all tours
-router.get("/", toursController.getAllTours);
+// Existing routes...
 
-// GET filtered tours by query params
-router.get("/filter", toursController.filterTours);
+// GET images for a tour by id
+router.get('/:id/images', toursController.getTourImages);
 
-// GET a tour by id
-router.get("/:id", toursController.getTourById);
-
-// GET guides for a tour by id
-router.get('/:id/guides', toursController.getTourGuides);
-
-
-// POST create a new tour
-router.post("/add", toursController.createTour);
+// POST add an image for a tour by id
+router.post('/:id/images', toursController.uploadTourImage, toursController.addTourImage);
 
 module.exports = router;

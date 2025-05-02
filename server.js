@@ -11,10 +11,17 @@ const levelsRoutes = require('./routes/levels.route');
 const app = express();
 const port = process.env.PORT || 3000;
 //555
-// Middleware
+const multer = require('multer');
+
 app.use(cors());
-app.use(bodyParser.json());
+
+// Serve static uploads folder
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
+// Use multer middleware only on routes that need it (already done in badges.route.js)
+
+// Use body parser after multer routes to avoid conflicts
+app.use(bodyParser.json());
 
 // Basic routes
 app.get("/", (req, res) => {
