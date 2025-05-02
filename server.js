@@ -5,13 +5,23 @@ const pool = require("./config/db");
 const bodyParser = require("body-parser");
 const path = require("path");
 
+const badgesRoutes = require('./routes/badges.route');
+const levelsRoutes = require('./routes/levels.route');
+
 const app = express();
 const port = process.env.PORT || 3000;
 //555
-// Middleware
+const multer = require('multer');
+
 app.use(cors());
-app.use(bodyParser.json());
+
+// Serve static uploads folder
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
+// Use multer middleware only on routes that need it (already done in badges.route.js)
+
+// Use body parser after multer routes to avoid conflicts
+app.use(bodyParser.json());
 
 // Basic routes
 app.get("/", (req, res) => {
@@ -28,10 +38,6 @@ const messagesRoutes = require("./routes/messages.route");
 const toursRoutes = require("./routes/tours.route");
 const supportTicketsRoutes = require("./routes/supportTickets.route");
 const offlineCacheRoutes = require("./routes/offlineCache.route");
-const socialSharesRoutes = require("./routes/socialShares.route");
-const commentsRoutes = require("./routes/comments.route");
-const reviewsRoutes = require("./routes/reviews.route");
-const guideRatingsRoutes = require("./routes/guideRatings.route");
 const userMetaRoutes = require("./routes/userMeta.route");
 const userPreferencesRoutes = require("./routes/userPreferences.route");
 const searchRoutes = require("./routes/search.route");
@@ -41,6 +47,11 @@ const preferencesRoutes = require("./routes/preferencesRoutes");
 const activityRoutes = require("./routes/activityRoutes");
 const recommendationsRoutes = require("./routes/recommendations.route");
 const guidesRoutes = require("./routes/guides.route");
+const socialSharesRoutes = require("./routes/socialShares.route");
+const partnerOffersRoutes = require("./routes/partnerOffers.route");
+const userOfferActivationsRoutes = require("./routes/userOfferActivations.route");
+const programsActivitiesRoutes = require("./routes/programsActivities.route");
+const preferenceProgrammeRoutes = require("./routes/preferenceProgramme.route");
 
 const alertsRoutes = require("./routes/alerts.route");
 const evaluationsRoutes = require("./routes/evaluations");
@@ -48,15 +59,13 @@ const evaluationsRoutes = require("./routes/evaluations");
 // Use routes
 app.use("/auth", authRoutes);
 app.use("/messages", messagesRoutes);
+app.use("/programs-activities", programsActivitiesRoutes);
+app.use("/preference-programme", preferenceProgrammeRoutes);
 app.use("/tours", toursRoutes);
 app.use("/user/preferences", userPreferencesRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/support/tickets", supportTicketsRoutes);
 app.use("/offline-cache", offlineCacheRoutes);
-app.use("/social-shares", socialSharesRoutes);
-app.use("/comments", commentsRoutes);
-app.use("/reviews", reviewsRoutes);
-app.use("/guide-ratings", guideRatingsRoutes);
 app.use("/user-meta", userMetaRoutes);
 app.use("/preferences", preferencesRoutes);
 app.use("/history", activityRoutes);
@@ -64,10 +73,16 @@ app.use("/booking", bookingRoutes);
 app.use("/payment", paymentRoutes);
 app.use("/recommendations", recommendationsRoutes);
 app.use("/guides", guidesRoutes);
+app.use("/social-shares", socialSharesRoutes);
+app.use("/partner-offers", partnerOffersRoutes);
+app.use("/user-offer-activations", userOfferActivationsRoutes);
 app.use("/api/alertes", alertsRoutes);
 app.use("/api/evaluations", evaluationsRoutes);
 // Enregistrement des routes
 app.use('/api/recommendations', recommendationsRoutes);
+
+app.use('/api', badgesRoutes);
+app.use('/api', levelsRoutes);
 
 // Gestion des erreurs 404
 app.use((req, res) => {
@@ -94,13 +109,4 @@ server.on("error", (error) => {
     console.error("Server error:", error);
   }
 });
-// Pour tester la connection de base
-(async () => {
-  try {
-    const [rows] = await pool.query("SELECT 1");
-    console.log("Database connection successful:", rows);
-  } catch (err) {
-    console.error("Database connection failed:", err.message);
-  }
-})();
 

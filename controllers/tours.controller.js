@@ -1,17 +1,27 @@
 const pool = require("../config/db");
 const apiResponse = require("../utils/apiResponse");
 
-exports.getAllTours = async (req, res) => {
-  try {
-    const [rows] = await pool.query(`
-      SELECT id, title, description, location_point, duration, price
-      FROM ec_tours
-    `);
-    return apiResponse.success(res, rows, 'Tours retrieved successfully');
-  } catch (error) {
-    return apiResponse.error(res, error, 'Failed to retrieve tours');
+// Existing controller methods here...
+
+// Multer setup for image upload to uploads/tour/
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    const uploadPath = path.join(__dirname, '..', 'uploads', 'tour');
+    fs.mkdirSync(uploadPath, { recursive: true });
+    cb(null, uploadPath);
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname);
+    cb(null, file.fieldname + '-' + uniqueSuffix + ext);
   }
-};
+});
+const multerUpload = multer({ storage: storage });
+
 
 exports.createTour = async (req, res) => {
   // TODO: Implement logic to create a new tour
@@ -115,7 +125,16 @@ exports.filterTours = async (req, res) => {
 };
 
 exports.getTourMap = async (req, res) => {
+
   const tourId = req.params.id;
+
+  if (!req.file) {
+    return apiResponse.error(res, null, 'Image file is required', 400);
+  }
+
+  const imageUrl = `/uploads/tour/${req.file.filename}`;
+  const description = req.body.description || null;
+
   try {
     // First get the wp_post_id for the tour
     const [tourRows] = await pool.query(
