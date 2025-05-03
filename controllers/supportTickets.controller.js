@@ -37,3 +37,36 @@ exports.fermerTicket = async (req, res) => {
     return apiResponse.error(res, error, 'Failed to close ticket');
   }
 };
+
+exports.getUserTickets = async (req, res) => {
+  try {
+    const userId = req.params.user_id;
+
+    if (!userId) {
+      return apiResponse.error(res, null, 'User ID is required');
+    }
+
+    const tickets = await SupportTicketModel.getTicketsByUserId(userId);
+
+    if (tickets.length === 0) {
+      return apiResponse.success(res, [], 'No tickets found for this user');
+    }
+
+    // Translate status from English to French
+    const statusTranslation = {
+      open: 'ouvert',
+      closed: 'fermé',
+      pending: 'en attente',
+      resolved: 'résolu'
+    };
+
+    const translatedTickets = tickets.map(ticket => ({
+      ...ticket,
+      status: statusTranslation[ticket.status] || ticket.status
+    }));
+
+    return apiResponse.success(res, translatedTickets, 'Tickets retrieved successfully');
+  } catch (error) {
+    return apiResponse.error(res, error, 'Failed to retrieve tickets');
+  }
+};
