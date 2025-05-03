@@ -116,7 +116,6 @@ server.on("error", (error) => {
   }
 });
 
-// WebSocket server setup
 const wss = new WebSocket.Server({ server });
 
 // Map to store connected clients and their userIds
@@ -185,4 +184,3 @@ wss.on("connection", (ws, req) => {
     }
   });
 });
-
