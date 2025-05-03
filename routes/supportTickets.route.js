@@ -11,4 +11,7 @@ router.post('/:ticket_id/reply', supportTicketsController.repondreTicket);
 // POST /api/support/tickets/:ticket_id/close - fermerTicket
 router.post('/:ticket_id/close', supportTicketsController.fermerTicket);
 
+// GET /api/support/tickets/:user_id - getUserTickets
+router.get('/:user_id', supportTicketsController.getUserTickets);
+
 module.exports = router;

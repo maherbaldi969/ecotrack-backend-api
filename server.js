@@ -4,6 +4,7 @@ const cors = require("cors");
 const pool = require("./config/db");
 const bodyParser = require("body-parser");
 const path = require("path");
+const WebSocket = require("ws");
 
 const badgesRoutes = require('./routes/badges.route');
 const levelsRoutes = require('./routes/levels.route');
@@ -113,5 +114,75 @@ server.on("error", (error) => {
   } else {
     console.error("Server error:", error);
   }
+});
+
+// WebSocket server setup
+const wss = new WebSocket.Server({ server });
+
+// Map to store connected clients and their userIds
+const clients = new Map();
+
+wss.on("connection", (ws, req) => {
+  console.log("New WebSocket connection");
+
+  // Listen for messages from clients
+  ws.on("message", async (message) => {
+    try {
+      const data = JSON.parse(message);
+
+      // Expecting data to have type and payload
+      if (data.type === "register") {
+        // Register userId with this connection
+        const userId = data.payload.userId;
+        clients.set(userId, ws);
+        console.log(`User ${userId} registered for WebSocket`);
+      } else if (data.type === "message") {
+        // Handle incoming chat message
+        const { senderId, receiverId, contenu, date } = data.payload;
+
+        if (!senderId || !receiverId || !contenu) {
+          ws.send(JSON.stringify({ type: "error", message: "Missing required fields" }));
+          return;
+        }
+
+        // Save message to DB
+        const sql = 'INSERT INTO ec_messages (senderId, receiverId, contenu, date) VALUES (?, ?, ?, ?)';
+        const [result] = await pool.query(sql, [senderId, receiverId, contenu, date || new Date()]);
+
+        // Prepare message to send to clients
+        const savedMessage = {
+          id: result.insertId,
+          senderId,
+          receiverId,
+          contenu,
+          date: date || new Date()
+        };
+
+        // Send message to sender
+        if (clients.has(senderId)) {
+          clients.get(senderId).send(JSON.stringify({ type: "message", payload: savedMessage }));
+        }
+
+        // Send message to receiver
+        if (clients.has(receiverId)) {
+          clients.get(receiverId).send(JSON.stringify({ type: "message", payload: savedMessage }));
+        }
+      }
+    } catch (error) {
+      console.error("WebSocket message handling error:", error);
+      ws.send(JSON.stringify({ type: "error", message: "Invalid message format" }));
+    }
+  });
+
+  ws.on("close", () => {
+    // Remove user from clients map on disconnect
+    for (const [userId, clientWs] of clients.entries()) {
+      if (clientWs === ws) {
+        clients.delete(userId);
+        console.log(`User ${userId} disconnected from WebSocket`);
+        break;
+      }
+    }
+  });
 });
 

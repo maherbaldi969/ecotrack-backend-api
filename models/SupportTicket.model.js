@@ -4,7 +4,7 @@ const SupportTicketModel = {
   createTicket: async (ticketData) => {
     const { user_id, subject, message, status } = ticketData;
     const sql = "INSERT INTO ec_support_tickets (user_id, subject, message, status) VALUES (?, ?, ?, ?)";
-    const [result] = await pool.query(sql, [user_id, subject, message, status || 'open']);
+    const [result] = await pool.query(sql, [user_id, subject, message, status || 'ouvert']);
     return result.insertId;
   },
 
@@ -24,9 +24,20 @@ const SupportTicketModel = {
 
   closeTicket: async (ticketId) => {
     const sql = 'UPDATE ec_support_tickets SET status = ? WHERE id = ?';
-    await pool.query(sql, ['closed', ticketId]);
+    await pool.query(sql, ['fermer', ticketId]);
     return true;
-  }
+  },
+
+  getTicketsByUserId: async (userId) => {
+    const sql = `
+      SELECT id, subject, message, status, created_at
+      FROM ec_support_tickets
+      WHERE user_id = ?
+      ORDER BY created_at DESC
+    `;
+    const [rows] = await pool.query(sql, [userId]);
+    return rows;
+  },
 };
 
 module.exports = SupportTicketModel;
