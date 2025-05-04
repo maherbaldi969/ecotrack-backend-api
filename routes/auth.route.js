@@ -3,6 +3,7 @@ const router = express.Router();
 
 const authController = require("../controllers/auth.controller");
 const authMiddleware = require('../middleware/auth');
+const roleMiddleware = require('../middleware/roleMiddleware');
 
 
 // POST login
@@ -13,7 +14,8 @@ router.post("/logout", authController.logout);
 
 router.get("/getuser", authController.getAll);
 
-// GET user profile (protected)
-router.get('/user', authMiddleware, authController.getUserProfile);
+// GET user profile (protected, roles: utilisateur, guide)
+router.get('/user', authMiddleware, roleMiddleware(['utilisateur', 'guide']), authController.getUserProfile);
+
 
 module.exports = router;

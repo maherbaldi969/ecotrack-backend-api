@@ -101,13 +101,29 @@ exports.login = async (req, res) => {
       return res.status(401).json({ message: "Invalid username or password" });
     }
 
+    // Query to get user role from wp_usermeta
+    const [roleRows] = await pool.query(
+      "SELECT meta_value FROM wp_usermeta WHERE user_id = ? AND meta_key = 'wp_capabilities'",
+      [user.ID]
+    );
+
+    let role = null;
+    if (roleRows && roleRows.length > 0) {
+      // meta_value is a serialized PHP array, e.g. a:1:{s:9:"utilisateur";b:1;}
+      // Extract role name using regex
+      const match = roleRows[0].meta_value.match(/s:\d+:"([^"]+)"/);
+      if (match && match[1]) {
+        role = match[1];
+      }
+    }
+
     const token = jwt.sign(
-      { id: user.ID, username: user.user_login },
+      { id: user.ID, username: user.user_login, role: role },
       jwtSecret,
       { expiresIn: jwtExpiresIn }
     );
 
-    res.json({ token });
+    res.json({ token, role });
   } catch (error) {
     console.error("Login error:", error);
     res.status(500).json({ message: "Internal server error" });
