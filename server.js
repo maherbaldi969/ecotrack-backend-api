@@ -8,7 +8,6 @@ const WebSocket = require("ws");
 
 const badgesRoutes = require('./routes/badges.route');
 const levelsRoutes = require('./routes/levels.route');
-const badgesRoute = require('./routes/badges.route');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -85,10 +84,8 @@ app.use("/api/evaluations", evaluationsRoutes);
 // Enregistrement des routes
 app.use('/api/recommendations', recommendationsRoutes);
 
-app.use('/api', badgesRoutes);
-app.use('/api', levelsRoutes);
-app.use('/', badgesRoute);
-app.use('/', require('./routes/levels.route'));
+app.use('/api/badges', badgesRoutes);
+app.use('/api/levels', levelsRoutes);
 
 // Gestion des erreurs 404
 app.use((req, res) => {

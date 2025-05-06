@@ -147,7 +147,6 @@ exports.getMessagesBetweenUserAndGuide = async (req, res) => {
   if (!userId || !guideId) {
     return res.status(400).json({ message: 'Missing userId or guideId' });
   }
-
   try {
     const sql = `
       SELECT 
