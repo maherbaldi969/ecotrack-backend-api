@@ -44,7 +44,11 @@ router.get('/guide/:guideId', async (req, res) => {
 
   try {
     const [rows] = await db.query(
-      `SELECT commentaire FROM ec_evaluations WHERE guide_id = ? ORDER BY date_evaluation DESC`,
+      `SELECT ec_evaluations.commentaire, wp_users.user_login AS user_name
+       FROM ec_evaluations
+       JOIN wp_users ON ec_evaluations.user_id = wp_users.ID
+       WHERE guide_id = ?
+       ORDER BY date_evaluation DESC`,
       [guideId]
     );
     res.status(200).json(rows);
