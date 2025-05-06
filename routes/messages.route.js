@@ -23,4 +23,7 @@ router.delete('/:id', messagesController.deleteMessage);
 // PUT update a message by id
 router.put('/:id', messagesController.updateMessage);
 
+// Récupérer les messages entre un utilisateur et un guide
+router.get('/user-guide/:userId/:guideId', messagesController.getMessagesBetweenUserAndGuide);
+
 module.exports = router;

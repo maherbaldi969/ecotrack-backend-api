@@ -67,7 +67,7 @@ exports.getMessages = async (req, res) => {
   }
 };
 
-// Get recent conversations for a user with last message per conversation
+// Get recent conversations for a user with last message per conversation, including senderName and receiverName
 exports.getRecentConversations = async (req, res) => {
   const { userId } = req.params;
 
@@ -77,7 +77,7 @@ exports.getRecentConversations = async (req, res) => {
 
   try {
     const sql = `
-      SELECT m1.*
+      SELECT m1.*, sender.user_login AS senderName, receiver.user_login AS receiverName
       FROM ec_messages m1
       INNER JOIN (
         SELECT 
@@ -93,6 +93,8 @@ exports.getRecentConversations = async (req, res) => {
         (m1.senderId = ? AND m1.receiverId = m2.conversation_partner)
         OR (m1.receiverId = ? AND m1.senderId = m2.conversation_partner)
       ) AND m1.date = m2.last_date
+      LEFT JOIN wp_users sender ON m1.senderId = sender.ID
+      LEFT JOIN wp_users receiver ON m1.receiverId = receiver.ID
       ORDER BY m1.date DESC
     `;
     const [rows] = await pool.query(sql, [userId, userId, userId, userId, userId]);
@@ -136,6 +138,42 @@ exports.updateMessage = async (req, res) => {
     res.json({ message: 'Message updated' });
   } catch (error) {
     console.error('Error updating message:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+exports.getMessagesBetweenUserAndGuide = async (req, res) => {
+  const { userId, guideId } = req.params;
+
+  if (!userId || !guideId) {
+    return res.status(400).json({ message: 'Missing userId or guideId' });
+  }
+
+  try {
+    const sql = `
+      SELECT 
+        m.id, 
+        m.senderId, 
+        m.receiverId, 
+        m.contenu, 
+        m.date, 
+        sender.user_login AS senderName, 
+        receiver.user_login AS receiverName
+      FROM ec_messages m
+      LEFT JOIN wp_users sender ON m.senderId = sender.ID
+      LEFT JOIN wp_users receiver ON m.receiverId = receiver.ID
+      WHERE (m.senderId = ? AND m.receiverId = ?)
+         OR (m.senderId = ? AND m.receiverId = ?)
+      ORDER BY m.date ASC
+    `;
+    const [rows] = await pool.query(sql, [userId, guideId, guideId, userId]);
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'No messages found between the user and the guide' });
+    }
+
+    res.status(200).json(rows);
+  } catch (error) {
+    console.error('Error fetching messages between user and guide:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
