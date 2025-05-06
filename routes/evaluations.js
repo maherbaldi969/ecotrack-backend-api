@@ -97,7 +97,6 @@ router.get('/tour/:tourId', async (req, res) => {
     res.status(500).json({ error: 'Erreur lors de la récupération des évaluations' });
   }
 });
-
 router.get('/summary/:guideId', async (req, res) => {
   const { guideId } = req.params;
   try {
