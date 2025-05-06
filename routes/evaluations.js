@@ -44,14 +44,21 @@ router.get('/guide/:guideId', async (req, res) => {
 
   try {
     const [rows] = await db.query(
-      `SELECT ec_evaluations.commentaire, wp_users.user_login AS user_name
+      `SELECT ec_evaluations.commentaire, wp_users.user_login AS user_name, ec_evaluations.date_evaluation
        FROM ec_evaluations
        JOIN wp_users ON ec_evaluations.user_id = wp_users.ID
        WHERE guide_id = ?
        ORDER BY date_evaluation DESC`,
       [guideId]
     );
-    res.status(200).json(rows);
+
+    // Format date_evaluation to YYYY-MM-DD string
+    const formattedRows = rows.map(row => ({
+      ...row,
+      date_evaluation: row.date_evaluation ? row.date_evaluation.toISOString().split('T')[0] : null
+    }));
+
+    res.status(200).json(formattedRows);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur lors de la récupération des évaluations' });
