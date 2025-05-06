@@ -1,3 +1,4 @@
+
 const express = require('express');
 const router = express.Router();
 const db = require('../config/db');
@@ -94,6 +95,34 @@ router.get('/tour/:tourId', async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur lors de la récupération des évaluations' });
+  }
+});
+router.get('/summary/:guideId', async (req, res) => {
+  const { guideId } = req.params;
+  try {
+    const [rows] = await db.query(
+      `SELECT guide_id, AVG(note_ponctualite) AS avg_ponctualite, COUNT(*) AS nb_votes
+       FROM ec_evaluations
+       WHERE guide_id = ?
+       GROUP BY guide_id`,
+      [guideId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Aucune évaluation trouvée pour ce guide' });
+    }
+
+    const row = rows[0];
+    const result = {
+      guide_id: row.guide_id,
+      rating: parseFloat(parseFloat(row.avg_ponctualite).toFixed(2)),
+      votes: row.nb_votes
+    };
+
+    res.status(200).json(result);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur lors de la récupération du résumé des évaluations' });
   }
 });
 
