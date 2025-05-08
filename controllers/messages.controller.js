@@ -121,6 +121,44 @@ exports.deleteMessage = async (req, res) => {
   }
 };
 
+// Get recent conversations for a guide with last message per conversation, including senderName and receiverName
+exports.getRecentConversationsForGuide = async (req, res) => {
+  const { guideId } = req.params;
+
+  if (!guideId) {
+    return res.status(400).json({ message: 'Missing guideId' });
+  }
+
+  try {
+    const sql = `
+      SELECT m1.*, sender.user_login AS senderName, receiver.user_login AS receiverName
+      FROM ec_messages m1
+      INNER JOIN (
+        SELECT 
+          CASE 
+            WHEN senderId = ? THEN receiverId 
+            ELSE senderId 
+          END AS conversation_partner,
+          MAX(date) AS last_date
+        FROM ec_messages
+        WHERE senderId = ? OR receiverId = ?
+        GROUP BY conversation_partner
+      ) m2 ON (
+        (m1.senderId = ? AND m1.receiverId = m2.conversation_partner)
+        OR (m1.receiverId = ? AND m1.senderId = m2.conversation_partner)
+      ) AND m1.date = m2.last_date
+      LEFT JOIN wp_users sender ON m1.senderId = sender.ID
+      LEFT JOIN wp_users receiver ON m1.receiverId = receiver.ID
+      ORDER BY m1.date DESC
+    `;
+    const [rows] = await pool.query(sql, [guideId, guideId, guideId, guideId, guideId]);
+    res.json(rows);
+  } catch (error) {
+    console.error('Error fetching recent conversations for guide:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
 // Update message content by id
 exports.updateMessage = async (req, res) => {
   const { id } = req.params;
@@ -141,12 +179,14 @@ exports.updateMessage = async (req, res) => {
     res.status(500).json({ message: 'Internal server error' });
   }
 };
+
 exports.getMessagesBetweenUserAndGuide = async (req, res) => {
   const { userId, guideId } = req.params;
 
   if (!userId || !guideId) {
     return res.status(400).json({ message: 'Missing userId or guideId' });
   }
+
   try {
     const sql = `
       SELECT 
@@ -173,6 +213,122 @@ exports.getMessagesBetweenUserAndGuide = async (req, res) => {
     res.status(200).json(rows);
   } catch (error) {
     console.error('Error fetching messages between user and guide:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+exports.getGuidesForUser = async (req, res) => {
+  const { userId } = req.params;
+
+  if (!userId) {
+    return res.status(400).json({ message: 'Missing userId' });
+  }
+
+  try {
+    const sql = `
+      SELECT 
+        conv.guideId,
+        u.user_login AS guideName,
+        m.contenu AS lastMessage,
+        m.date AS lastDate
+      FROM (
+        SELECT 
+          CASE 
+            WHEN senderId = ? THEN receiverId 
+            ELSE senderId 
+          END AS guideId,
+          MAX(id) AS lastMessageId
+        FROM ec_messages
+        WHERE senderId = ? OR receiverId = ?
+        GROUP BY guideId
+      ) conv
+      JOIN ec_messages m ON m.id = conv.lastMessageId
+      LEFT JOIN wp_users u ON u.ID = conv.guideId
+      ORDER BY m.date DESC
+    `;
+    const [rows] = await pool.query(sql, [userId, userId, userId]);
+
+    res.status(200).json(rows);
+  } catch (error) {
+    console.error('Error fetching guides for user:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+exports.getUsersForGuide = async (req, res) => {
+  const { guideId } = req.params;
+
+  if (!guideId) {
+    return res.status(400).json({ message: 'Missing guideId' });
+  }
+
+  try {
+    const sql = `
+      SELECT 
+        conv.userId,
+        u.user_login AS userName,
+        m.contenu AS lastMessage,
+        m.date AS lastDate
+      FROM (
+        SELECT 
+          CASE 
+            WHEN senderId = ? THEN receiverId 
+            ELSE senderId 
+          END AS userId,
+          MAX(id) AS lastMessageId
+        FROM ec_messages
+        WHERE senderId = ? OR receiverId = ?
+        GROUP BY userId
+      ) conv
+      JOIN ec_messages m ON m.id = conv.lastMessageId
+      LEFT JOIN wp_users u ON u.ID = conv.userId
+      ORDER BY m.date DESC
+    `;
+    const [rows] = await pool.query(sql, [guideId, guideId, guideId]);
+
+    res.status(200).json(rows);
+  } catch (error) {
+    console.error('Error fetching users for guide:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+// Get the last message with a guide for a specific user (only one result)
+exports.getLastGuideMessageForUser = async (req, res) => {
+  const { userId } = req.params;
+
+  if (!userId) {
+    return res.status(400).json({ message: 'Missing userId' });
+  }
+
+  try {
+    const sql = `
+      SELECT 
+        conv.guideId,
+        u.user_login AS guideName,
+        m.contenu AS lastMessage,
+        m.date AS lastDate
+      FROM (
+        SELECT 
+          CASE 
+            WHEN senderId = ? THEN receiverId 
+            ELSE senderId 
+          END AS guideId,
+          MAX(id) AS lastMessageId
+        FROM ec_messages
+        WHERE senderId = ? OR receiverId = ?
+        GROUP BY guideId
+      ) conv
+      JOIN ec_messages m ON m.id = conv.lastMessageId
+      LEFT JOIN wp_users u ON u.ID = conv.guideId
+      ORDER BY m.date DESC
+      LIMIT 1
+    `;
+    const [rows] = await pool.query(sql, [userId, userId, userId]);
+
+    res.status(200).json(rows);
+  } catch (error) {
+    console.error('Error fetching last guide message for user:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 };
