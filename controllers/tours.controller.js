@@ -14,9 +14,55 @@ exports.getAllTours = async (req, res) => {
 };
 
 exports.createTour = async (req, res) => {
-  // TODO: Implement logic to create a new tour
-  res.json({ message: 'Create tour - not implemented yet' });
+  const { wp_post_id, title, description, location_point, duration, price, language, experience_years, disponibilite, guide_image } = req.body;
+  const guide_id = req.user?.id || req.body.guide_id; // Récupère depuis auth ou body
+
+  // Vérifier les champs requis
+  if (!title || !description || !location_point || !duration || !price || !guide_id) {
+    return apiResponse.error(res, null, 'All required fields (including guide_id) must be provided', 400);
+  }
+
+  const connection = await pool.getConnection(); // Démarre une transaction
+  try {
+    await connection.beginTransaction();
+
+    // 1️⃣ Créer le tour
+    const [tourResult] = await connection.query(`
+      INSERT INTO ec_tours (wp_post_id, title, description, location_point, duration, price)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `, [wp_post_id || null, title, description, location_point, duration, price]);
+
+    const tour_id = tourResult.insertId;
+
+    // 2️⃣ Associer le guide au tour (dans ec_tour_guides)
+    await connection.query(`
+      INSERT INTO ec_tour_guides (tour_id, guide_id, language, experience_years, disponibilite, guide_image)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `, [tour_id, guide_id, language || null, experience_years || null, disponibilite || null, guide_image || null]);
+
+    await connection.commit();
+
+    const newTour = {
+      id: tour_id,
+      wp_post_id: wp_post_id || null,
+      title,
+      description,
+      location_point,
+      duration,
+      price,
+      guide_id
+    };
+
+    return apiResponse.success(res, newTour, 'Tour and guide link created successfully', 201);
+  } catch (error) {
+    await connection.rollback();
+    console.error('Error creating tour and linking guide:', error);
+    return apiResponse.error(res, error, 'Failed to create tour');
+  } finally {
+    connection.release();
+  }
 };
+
 
 exports.getTourById = async (req, res) => {
   const tourId = req.params.id;

@@ -7,14 +7,16 @@ const path = require("path");
 const WebSocket = require("ws");
 
 
+
 const badgesRoutes = require('./routes/badges.route');
 const levelsRoutes = require('./routes/levels.route');
 const usersRoutes = require('./routes/users.route');
 
+
 const app = express();
 const port = process.env.PORT || 3000;
 //555
-const multer = require('multer');
+const multer = require("multer");
 
 app.use(cors());
 
@@ -84,11 +86,13 @@ app.use("/user-offer-activations", userOfferActivationsRoutes);
 app.use("/api/alertes", alertsRoutes);
 app.use("/api/evaluations", evaluationsRoutes);
 // Enregistrement des routes
-app.use('/api/recommendations', recommendationsRoutes);
+app.use("/api/recommendations", recommendationsRoutes);
+
 
 app.use('/api/badges', badgesRoutes);
 app.use('/api/levels', levelsRoutes);
 app.use('/api/users', usersRoutes);
+
 
 // Gestion des erreurs 404
 app.use((req, res) => {
@@ -101,7 +105,7 @@ app.use((err, req, res, next) => {
   res.status(500).json({ message: "Internal server error" });
 });
 
-const server = app.listen(port, () => {
+const server = app.listen(port, "0.0.0.0", () => {
   console.log(`Server is running on port ${port}`);
 });
 
@@ -140,13 +144,24 @@ wss.on("connection", (ws, req) => {
         const { senderId, receiverId, contenu, date } = data.payload;
 
         if (!senderId || !receiverId || !contenu) {
-          ws.send(JSON.stringify({ type: "error", message: "Missing required fields" }));
+          ws.send(
+            JSON.stringify({
+              type: "error",
+              message: "Missing required fields",
+            })
+          );
           return;
         }
 
         // Save message to DB
-        const sql = 'INSERT INTO ec_messages (senderId, receiverId, contenu, date) VALUES (?, ?, ?, ?)';
-        const [result] = await pool.query(sql, [senderId, receiverId, contenu, date || new Date()]);
+        const sql =
+          "INSERT INTO ec_messages (senderId, receiverId, contenu, date) VALUES (?, ?, ?, ?)";
+        const [result] = await pool.query(sql, [
+          senderId,
+          receiverId,
+          contenu,
+          date || new Date(),
+        ]);
 
         // Prepare message to send to clients
         const savedMessage = {
@@ -154,22 +169,28 @@ wss.on("connection", (ws, req) => {
           senderId,
           receiverId,
           contenu,
-          date: date || new Date()
+          date: date || new Date(),
         };
 
         // Send message to sender
         if (clients.has(senderId)) {
-          clients.get(senderId).send(JSON.stringify({ type: "message", payload: savedMessage }));
+          clients
+            .get(senderId)
+            .send(JSON.stringify({ type: "message", payload: savedMessage }));
         }
 
         // Send message to receiver
         if (clients.has(receiverId)) {
-          clients.get(receiverId).send(JSON.stringify({ type: "message", payload: savedMessage }));
+          clients
+            .get(receiverId)
+            .send(JSON.stringify({ type: "message", payload: savedMessage }));
         }
       }
     } catch (error) {
       console.error("WebSocket message handling error:", error);
-      ws.send(JSON.stringify({ type: "error", message: "Invalid message format" }));
+      ws.send(
+        JSON.stringify({ type: "error", message: "Invalid message format" })
+      );
     }
   });
 

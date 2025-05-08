@@ -45,12 +45,25 @@ router.get('/guide/:guideId', async (req, res) => {
 
   try {
     const [rows] = await db.query(
-      `SELECT ec_evaluations.commentaire, wp_users.user_login AS user_name, ec_evaluations.date_evaluation
+      `SELECT 
+          ec_evaluations.commentaire, 
+          wp_users.user_login AS user_name, 
+          ec_evaluations.date_evaluation,
+          stats.rating,
+          stats.votes
        FROM ec_evaluations
        JOIN wp_users ON ec_evaluations.user_id = wp_users.ID
-       WHERE guide_id = ?
-       ORDER BY date_evaluation DESC`,
-      [guideId]
+       LEFT JOIN (
+          SELECT guide_id, 
+                 ROUND(AVG(note_ponctualite)) AS rating, 
+                 COUNT(*) AS votes
+          FROM ec_evaluations
+          WHERE guide_id = ?
+          GROUP BY guide_id
+       ) AS stats ON stats.guide_id = ec_evaluations.guide_id
+       WHERE ec_evaluations.guide_id = ?
+       ORDER BY ec_evaluations.date_evaluation DESC`,
+      [guideId, guideId]
     );
 
     // Format date_evaluation to YYYY-MM-DD string
@@ -65,6 +78,7 @@ router.get('/guide/:guideId', async (req, res) => {
     res.status(500).json({ error: 'Erreur lors de la récupération des évaluations' });
   }
 });
+
 
 // Récupérer les évaluations d'un utilisateur
 router.get('/user/:userId', async (req, res) => {
@@ -97,6 +111,8 @@ router.get('/tour/:tourId', async (req, res) => {
     res.status(500).json({ error: 'Erreur lors de la récupération des évaluations' });
   }
 });
+
+
 router.get('/summary/:guideId', async (req, res) => {
   const { guideId } = req.params;
   try {
