@@ -6,8 +6,10 @@ const bodyParser = require("body-parser");
 const path = require("path");
 const WebSocket = require("ws");
 
+
 const badgesRoutes = require('./routes/badges.route');
 const levelsRoutes = require('./routes/levels.route');
+const usersRoutes = require('./routes/users.route');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -86,6 +88,7 @@ app.use('/api/recommendations', recommendationsRoutes);
 
 app.use('/api/badges', badgesRoutes);
 app.use('/api/levels', levelsRoutes);
+app.use('/api/users', usersRoutes);
 
 // Gestion des erreurs 404
 app.use((req, res) => {
