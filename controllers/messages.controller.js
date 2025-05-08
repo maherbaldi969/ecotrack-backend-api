@@ -28,15 +28,17 @@ exports.getMessageById = async (req, res) => {
 
 // Create a new message
 exports.createMessage = async (req, res) => {
-  const { senderId, receiverId, contenu } = req.body;
+  const { senderId, receiverId, contenu, latitude, longitude } = req.body;
+
+  console.log('Received latitude:', latitude, 'longitude:', longitude);
 
   if (!senderId || !receiverId || !contenu) {
     return res.status(400).json({ message: 'Missing required fields' });
   }
 
   try {
-    const sql = 'INSERT INTO ec_messages (senderId, receiverId, contenu, date) VALUES (?, ?, ?, NOW())';
-    const [result] = await pool.query(sql, [senderId, receiverId, contenu]);
+    const sql = 'INSERT INTO ec_messages (senderId, receiverId, contenu, latitude, longitude, date) VALUES (?, ?, ?, ?, ?, NOW())';
+    const [result] = await pool.query(sql, [senderId, receiverId, contenu, latitude || null, longitude || null]);
     res.status(201).json({ message: 'Message created', messageId: result.insertId });
   } catch (error) {
     console.error('Error creating message:', error);
