@@ -3,37 +3,33 @@ version: '3.8'
 services:
   app:
     build: .
+    container_name: ecotrack-backend-app
+    restart: always
     ports:
       - "3000:3000"
     environment:
       - PORT=3000
-      - DB_HOST=mysql
+      - DB_HOST=86.75.61.19
       - DB_USER=root
-      - DB_PASSWORD=example
-      - DB_NAME=ecotrack
+      - DB_PASSWORD=baldi1212
+      - DB_NAME=ecotrack_wordpress
+      - DB_PORT=3306
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - JWT_SECRET=your_jwt_secret_key
+    volumes:
+      - ./uploads:/app/uploads
     depends_on:
-      - mysql
       - redis
 
-  mysql:
-    image: mysql:8.0
-    restart: always
-    environment:
-      MYSQL_ROOT_PASSWORD: example
-      MYSQL_DATABASE: ecotrack
-    ports:
-      - "3306:3306"
-    volumes:
-      - mysql-data:/var/lib/mysql
-
   redis:
-    image: redis:7.0
+    image: redis:7.0-alpine
+    container_name: ecotrack-redis
     restart: always
     ports:
       - "6379:6379"
+    volumes:
+      - redis-data:/data
 
 volumes:
-  mysql-data:
+      - "6379:6379"

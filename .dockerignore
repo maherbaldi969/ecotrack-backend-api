@@ -3,3 +3,6 @@ npm-debug.log
 .env
 logs
 coverage
+.git
+.github
+.vscode
