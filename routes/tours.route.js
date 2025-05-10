@@ -12,10 +12,18 @@ router.get("/filter", toursController.filterTours);
 router.get("/:id", toursController.getTourById);
 
 // GET guides for a tour by id
-router.get('/:id/guides', toursController.getTourGuides);
-
+router.get("/:id/guides", toursController.getTourGuides);
 
 // POST create a new tour
 router.post("/add", toursController.createTour);
+
+// POST create a new tour
+router.delete("/delete/:id", toursController.deleteTour);
+
+// POST create a new tour
+router.put("/update/:id", toursController.updateTour);
+
+
+router.get('/:guide_id/tours', toursController.getToursByGuide);
 
 module.exports = router;
