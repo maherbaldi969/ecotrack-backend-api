@@ -17,13 +17,13 @@ router.get("/:id/guides", toursController.getTourGuides);
 // POST create a new tour
 router.post("/add", toursController.createTour);
 
-// POST create a new tour
+// DELETE a tour by id
 router.delete("/delete/:id", toursController.deleteTour);
 
-// POST create a new tour
+// PUT update a tour by id
 router.put("/update/:id", toursController.updateTour);
 
-
-router.get('/:guide_id/tours', toursController.getToursByGuide);
+// GET tours by guide
+router.get('/guide/:guide_id/tours', toursController.getToursByGuide);
 
 module.exports = router;

@@ -99,10 +99,15 @@ app.use((req, res) => {
   res.status(404).json({ message: "Route not found" });
 });
 
-// Error handling middleware
+// Enhanced error handling middleware to log full error details
 app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ message: "Internal server error" });
+  console.error('Global error handler caught an error:', err);
+  res.status(500).json({
+    success: false,
+    error: 'Internal Server Error',
+    message: err.message,
+    stack: err.stack
+  });
 });
 
 const server = app.listen(port, "0.0.0.0", () => {
