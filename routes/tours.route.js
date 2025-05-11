@@ -26,4 +26,6 @@ router.put("/update/:id", toursController.updateTour);
 // GET tours by guide
 router.get('/guide/:guide_id/tours', toursController.getToursByGuide);
 
+router.get('/:guide_id/tours', toursController.getToursByGuide);
+
 module.exports = router;
