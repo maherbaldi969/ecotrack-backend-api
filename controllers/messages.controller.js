@@ -334,3 +334,121 @@ exports.getLastGuideMessageForUser = async (req, res) => {
     res.status(500).json({ message: 'Internal server error' });
   }
 };
+
+
+
+// Ajouter ces nouvelles fonctions à votre messages.controller.js existant
+
+// Envoyer un message à un groupe
+exports.sendGroupMessage = async (req, res) => {
+  const { senderId, groupId, contenu, latitude, longitude } = req.body;
+
+  if (!senderId || !groupId || !contenu) {
+    return res.status(400).json({ message: 'Missing required fields' });
+  }
+
+  try {
+    // Vérifier que l'expéditeur est membre du groupe
+    const [memberCheck] = await pool.query(
+      'SELECT * FROM ec_chat_group_members WHERE group_id = ? AND user_id = ?',
+      [groupId, senderId]
+    );
+    
+    if (memberCheck.length === 0) {
+      return res.status(403).json({ message: 'User is not a member of this group' });
+    }
+    
+    const sql = 'INSERT INTO ec_messages (senderId, group_id, contenu, latitude, longitude, date) VALUES (?, ?, ?, ?, ?, NOW())';
+    const [result] = await pool.query(sql, [senderId, groupId, contenu, latitude || null, longitude || null]);
+    
+    res.status(201).json({ 
+      message: 'Group message created', 
+      messageId: result.insertId 
+    });
+  } catch (error) {
+    console.error('Error creating group message:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+// Récupérer les messages d'un groupe
+exports.getGroupMessages = async (req, res) => {
+  const { groupId } = req.params;
+
+  if (!groupId) {
+    return res.status(400).json({ message: 'Missing groupId' });
+  }
+
+  try {
+    const sql = `
+      SELECT 
+        m.id, 
+        m.senderId, 
+        m.contenu, 
+        m.latitude,
+        m.longitude,
+        m.date, 
+        u.user_login AS senderName
+      FROM ec_messages m
+      LEFT JOIN wp_users u ON m.senderId = u.ID
+      WHERE m.group_id = ?
+      ORDER BY m.date ASC
+    `;
+    const [rows] = await pool.query(sql, [groupId]);
+    
+    res.json(rows);
+  } catch (error) {
+    console.error('Error fetching group messages:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+// Récupérer les groupes d'un utilisateur
+exports.getUserGroups = async (req, res) => {
+  const { userId } = req.params;
+
+  if (!userId) {
+    return res.status(400).json({ message: 'Missing userId' });
+  }
+
+  try {
+    const sql = `
+      SELECT 
+        g.id,
+        g.name,
+        g.guide_id,
+        g.created_at,
+        u.user_login AS guide_name,
+        (
+          SELECT COUNT(*) 
+          FROM ec_chat_group_members 
+          WHERE group_id = g.id
+        ) AS member_count,
+        (
+          SELECT m.contenu
+          FROM ec_messages m
+          WHERE m.group_id = g.id
+          ORDER BY m.date DESC
+          LIMIT 1
+        ) AS last_message,
+        (
+          SELECT m.date
+          FROM ec_messages m
+          WHERE m.group_id = g.id
+          ORDER BY m.date DESC
+          LIMIT 1
+        ) AS last_message_date
+      FROM ec_chat_groups g
+      JOIN ec_chat_group_members m ON g.id = m.group_id
+      JOIN wp_users u ON g.guide_id = u.ID
+      WHERE m.user_id = ?
+      ORDER BY last_message_date DESC
+    `;
+    const [rows] = await pool.query(sql, [userId]);
+    
+    res.json(rows);
+  } catch (error) {
+    console.error('Error fetching user groups:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};

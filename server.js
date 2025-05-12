@@ -11,7 +11,7 @@ const WebSocket = require("ws");
 const badgesRoutes = require('./routes/badges.route');
 const levelsRoutes = require('./routes/levels.route');
 const usersRoutes = require('./routes/users.route');
-
+const groupRoutes = require('./routes/group.route');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -53,7 +53,6 @@ const preferencesRoutes = require("./routes/preferencesRoutes");
 const activityRoutes = require("./routes/activityRoutes");
 const recommendationsRoutes = require("./routes/recommendations.route");
 const guidesRoutes = require("./routes/guides.route");
-const socialSharesRoutes = require("./routes/socialShares.route");
 const partnerOffersRoutes = require("./routes/partnerOffers.route");
 const userOfferActivationsRoutes = require("./routes/userOfferActivations.route");
 const programsActivitiesRoutes = require("./routes/programsActivities.route");
@@ -80,14 +79,13 @@ app.use("/booking", bookingRoutes);
 app.use("/payment", paymentRoutes);
 app.use("/recommendations", recommendationsRoutes);
 app.use("/guides", guidesRoutes);
-app.use("/social-shares", socialSharesRoutes);
 app.use("/partner-offers", partnerOffersRoutes);
 app.use("/user-offer-activations", userOfferActivationsRoutes);
 app.use("/api/alertes", alertsRoutes);
 app.use("/api/evaluations", evaluationsRoutes);
 // Enregistrement des routes
 app.use("/api/recommendations", recommendationsRoutes);
-
+app.use("/groups", groupRoutes);
 
 app.use('/api/badges', badgesRoutes);
 app.use('/api/levels', levelsRoutes);
@@ -190,6 +188,78 @@ wss.on("connection", (ws, req) => {
             .get(receiverId)
             .send(JSON.stringify({ type: "message", payload: savedMessage }));
         }
+      } else if (data.type === "group_message") {
+        const { senderId, groupId, contenu, date } = data.payload;
+
+        if (!senderId || !groupId || !contenu) {
+          ws.send(
+            JSON.stringify({
+              type: "error",
+              message: "Missing required fields for group message",
+            })
+          );
+          return;
+        }
+
+        // Vérifier que l'expéditeur est membre du groupe
+        const [memberCheck] = await pool.query(
+          'SELECT * FROM ec_chat_group_members WHERE group_id = ? AND user_id = ?',
+          [groupId, senderId]
+        );
+        
+        if (memberCheck.length === 0) {
+          ws.send(
+            JSON.stringify({
+              type: "error",
+              message: "User is not a member of this group",
+            })
+          );
+          return;
+        }
+
+        // Enregistrer le message dans la base de données
+        const sql = 'INSERT INTO ec_messages (senderId, group_id, contenu, date) VALUES (?, ?, ?, ?)';
+        const [result] = await pool.query(sql, [
+          senderId,
+          groupId,
+          contenu,
+          date || new Date(),
+        ]);
+
+        // Récupérer les informations de l'expéditeur
+        const [senderInfo] = await pool.query(
+          'SELECT user_login FROM wp_users WHERE ID = ?',
+          [senderId]
+        );
+
+        // Récupérer tous les membres du groupe
+        const [groupMembers] = await pool.query(
+          'SELECT user_id FROM ec_chat_group_members WHERE group_id = ?',
+          [groupId]
+        );
+
+        // Préparer le message à envoyer
+        const messageToSend = {
+          id: result.insertId,
+          senderId: senderId,
+          senderName: senderInfo[0]?.user_login || "Unknown",
+          groupId: groupId,
+          contenu: contenu,
+          date: date || new Date(),
+        };
+
+        // Envoyer le message à tous les membres connectés
+        groupMembers.forEach((member) => {
+          const memberWs = clients.get(member.user_id);
+          if (memberWs) {
+            memberWs.send(
+              JSON.stringify({
+                type: "group_message",
+                payload: messageToSend,
+              })
+            );
+          }
+        });
       }
     } catch (error) {
       console.error("WebSocket message handling error:", error);

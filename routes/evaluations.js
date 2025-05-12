@@ -95,49 +95,6 @@ router.post('/', async (req, res) => {
 
 // Other routes remain unchanged (copy from previous version)...
 
-// Récupérer les évaluations d'un guide
-router.get('/guide/:guideId', async (req, res) => {
-  const { guideId } = req.params;
-
-  try {
-    const [rows] = await db.query(
-      `SELECT 
-        ec_evaluations.id,
-        ec_evaluations.user_id,
-        ec_evaluations.guide_id,
-        ec_evaluations.note_accompagnement,
-        ec_evaluations.note_connaissance,
-        ec_evaluations.note_accueil,
-        ec_evaluations.note_ponctualite,
-        ec_evaluations.commentaire,
-        ec_evaluations.date_evaluation,
-        wp_users.user_login AS user_name
-       FROM ec_evaluations
-       JOIN wp_users ON ec_evaluations.user_id = wp_users.ID
-       WHERE guide_id = ?
-       ORDER BY date_evaluation DESC`,
-      [guideId]
-    );
-
-    const formattedRows = rows.map(row => ({
-      ...row,
-      date_evaluation: row.date_evaluation ? row.date_evaluation.toISOString().split('T')[0] : null,
-      note_accompagnement: row.note_accompagnement ? parseFloat(row.note_accompagnement) : null,
-      note_connaissance: row.note_connaissance ? parseFloat(row.note_connaissance) : null,
-      note_accueil: row.note_accueil ? parseFloat(row.note_accueil) : null,
-      note_ponctualite: row.note_ponctualite ? parseFloat(row.note_ponctualite) : null
-    }));
-
-    res.status(200).json({
-      success: true,
-      data: formattedRows
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, error: 'Erreur lors de la récupération des évaluations' });
-  }
-});
-
 // Récupérer les évaluations d'un utilisateur
 router.get('/user/:userId', async (req, res) => {
   const { userId } = req.params;
@@ -220,6 +177,48 @@ router.get('/summary/:guideId', async (req, res) => {
     res.status(500).json({ success: false, error: 'Erreur lors de la récupération du résumé des évaluations' });
   }
 });
+
+// Récupérer les évaluations d'un guide
+router.get('/guide/:guideId', async (req, res) => {
+  const { guideId } = req.params;
+
+  try {
+    const [rows] = await db.query(
+      `SELECT 
+          ec_evaluations.commentaire, 
+          wp_users.user_login AS user_name, 
+          ec_evaluations.date_evaluation,
+          stats.rating,
+          stats.votes
+       FROM ec_evaluations
+       JOIN wp_users ON ec_evaluations.user_id = wp_users.ID
+       LEFT JOIN (
+          SELECT guide_id, 
+                 ROUND(AVG(note_ponctualite)) AS rating, 
+                 COUNT(*) AS votes
+          FROM ec_evaluations
+          WHERE guide_id = ?
+          GROUP BY guide_id
+       ) AS stats ON stats.guide_id = ec_evaluations.guide_id
+       WHERE ec_evaluations.guide_id = ?
+       ORDER BY ec_evaluations.date_evaluation DESC`,
+      [guideId, guideId]
+    );
+
+    // Format date_evaluation to YYYY-MM-DD string
+    const formattedRows = 
+rows.map
+(row => ({
+      ...row,
+      date_evaluation: row.date_evaluation ? row.date_evaluation.toISOString().split('T')[0] : null
+    }));
+
+    res.status(200).json(formattedRows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur lors de la récupération des évaluations' });
+  }
+}); 
 
 
 module.exports = router;
