@@ -329,12 +329,6 @@ exports.deleteTour = async (req, res) => {
         [id]
       );
       
-      // 4. Supprimer les évaluations associées
-      await connection.query(
-        "DELETE FROM ec_evaluations WHERE tour_id = ?",
-        [id]
-      );
-      
       // 5. Supprimer le tour lui-même
       const [result] = await connection.query(
         "DELETE FROM ec_tours WHERE id = ?",
