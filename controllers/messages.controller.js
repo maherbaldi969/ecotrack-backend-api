@@ -452,3 +452,65 @@ exports.getUserGroups = async (req, res) => {
     res.status(500).json({ message: 'Internal server error' });
   }
 };
+
+// Mettre à jour un message de groupe - version améliorée
+exports.updateGroupMessage = async (req, res) => {
+  const { messageId } = req.params;
+  const { senderId, contenu } = req.body;
+
+  if (!messageId || !senderId || !contenu) {
+    return res.status(400).json({ message: 'Missing required fields' });
+  }
+
+  try {
+    // Mettre à jour le message avec toutes les conditions
+    const [result] = await pool.query(
+      'UPDATE ec_messages SET contenu = ? WHERE id = ? AND senderId = ? AND group_id IS NOT NULL',
+      [contenu, messageId, senderId]
+    );
+    
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ 
+        message: 'Message not found or you are not authorized to modify this message' 
+      });
+    }
+    
+    res.status(200).json({ 
+      message: 'Group message updated successfully',
+      messageId: messageId
+    });
+  } catch (error) {
+    console.error('Error updating group message:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+// Supprimer un message de groupe
+exports.deleteGroupMessage = async (req, res) => {
+  const { messageId, senderId } = req.params;
+
+  if (!messageId || !senderId) {
+    return res.status(400).json({ message: 'Missing required fields' });
+  }
+
+  try {
+    // Exécuter la même requête SQL que celle que vous avez testée
+    const [result] = await pool.query(
+      'DELETE FROM ec_messages WHERE id = ? AND senderId = ? AND group_id IS NOT NULL',
+      [messageId, senderId]
+    );
+    
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ 
+        message: 'Message not found or you are not authorized to delete this message' 
+      });
+    }
+    
+    res.status(200).json({ 
+      message: 'Group message deleted successfully' 
+    });
+  } catch (error) {
+    console.error('Error deleting group message:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};

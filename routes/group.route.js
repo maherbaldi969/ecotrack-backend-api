@@ -16,4 +16,11 @@ router.post('/messages', messagesController.sendGroupMessage);
 router.get('/:groupId/messages', messagesController.getGroupMessages);
 router.get('/user/:userId', messagesController.getUserGroups);
 
+// Nouvelles routes pour modifier et supprimer les messages de groupe
+router.put('/messages/:messageId', messagesController.updateGroupMessage);
+router.delete('/messages/:messageId/sender/:senderId', messagesController.deleteGroupMessage);
+
 module.exports = router;
+
+
+

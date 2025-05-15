@@ -9,7 +9,7 @@ module.exports = {
     env: {
       NODE_ENV: 'production',
       PORT: 3000,
-      DB_HOST: '86.75.61.19',
+      DB_HOST: '86.75.61.19', 
       DB_USER: 'root',
       DB_PASSWORD: 'baldi1212',
       DB_NAME: 'ecotrack_wordpress',
