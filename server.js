@@ -12,6 +12,7 @@ const badgesRoutes = require('./routes/badges.route');
 const levelsRoutes = require('./routes/levels.route');
 const usersRoutes = require('./routes/users.route');
 const groupRoutes = require('./routes/group.route');
+const redisTestRoutes = require('./routes/redis-test');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -86,6 +87,7 @@ app.use("/api/evaluations", evaluationsRoutes);
 // Enregistrement des routes
 app.use("/api/recommendations", recommendationsRoutes);
 app.use("/groups", groupRoutes);
+app.use('/redis', redisTestRoutes);
 
 app.use('/api/badges', badgesRoutes);
 app.use('/api/levels', levelsRoutes);
