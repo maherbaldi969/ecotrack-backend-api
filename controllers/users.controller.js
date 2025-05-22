@@ -1,7 +1,7 @@
 const pool = require('../config/db');
-const wpHash = require('wordpress-hash-node'); // ✅ Import correct
+const bcrypt = require('bcrypt');
 
-// 🎯 Obtenir les infos d’un utilisateur par son ID
+// Get user info by userId
 exports.getUserById = async (req, res) => {
   const { userId } = req.params;
 
@@ -22,14 +22,14 @@ exports.getUserById = async (req, res) => {
   }
 };
 
-// 📝 Enregistrement d’un nouvel utilisateur
+const wpHash = require('wordpress-hash-node');
+
+// Register a new user
 exports.register = async (req, res) => {
   const { user_login, user_email, user_pass, display_name, role } = req.body;
 
   if (!user_login || !user_email || !user_pass || !display_name || !role) {
-    return res.status(400).json({
-      message: 'All fields are required: user_login, user_email, user_pass, display_name, role'
-    });
+    return res.status(400).json({ message: 'All fields are required: user_login, user_email, user_pass, display_name, role' });
   }
 
   try {
@@ -42,7 +42,7 @@ exports.register = async (req, res) => {
       return res.status(409).json({ message: 'Username or email already exists' });
     }
 
-    // ✅ Hash WordPress correct
+    // ✅ Hash password using WordPress-style hash
     const hashedPassword = wpHash.HashPassword(user_pass);
 
     const [result] = await pool.query(
@@ -50,17 +50,17 @@ exports.register = async (req, res) => {
       [user_login, user_email, hashedPassword, display_name]
     );
 
+    // ✅ Serialize role like WordPress
     const serializedRole = `a:1:{s:${role.length}:"${role}";b:1;}`;
     await pool.query(
       "INSERT INTO wp_usermeta (user_id, meta_key, meta_value) VALUES (?, 'wp_capabilities', ?)",
       [result.insertId, serializedRole]
     );
 
-    res.status(201).json({
+    res.status(201).json({ 
       message: 'User registered successfully',
-      userId: result.insertId
+      userId: result.insertId 
     });
-
   } catch (error) {
     console.error('Error registering user:', error);
     res.status(500).json({ message: 'Internal server error' });

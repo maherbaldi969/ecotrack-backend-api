@@ -58,6 +58,7 @@ const partnerOffersRoutes = require("./routes/partnerOffers.route");
 const userOfferActivationsRoutes = require("./routes/userOfferActivations.route");
 const programsActivitiesRoutes = require("./routes/programsActivities.route");
 const preferenceProgrammeRoutes = require("./routes/preferenceProgramme.route");
+const notificationRoute = require("./routes/notificationsRoute");
 
 const alertsRoutes = require("./routes/alerts.route");
 const evaluationsRoutes = require("./routes/evaluations");
@@ -92,6 +93,8 @@ app.use('/redis', redisTestRoutes);
 app.use('/api/badges', badgesRoutes);
 app.use('/api/levels', levelsRoutes);
 app.use('/api/users', usersRoutes);
+
+app.use("/notifications", notificationRoute);
 
 
 // Gestion des erreurs 404
