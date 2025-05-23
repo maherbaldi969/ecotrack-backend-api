@@ -13,6 +13,8 @@ const levelsRoutes = require('./routes/levels.route');
 const usersRoutes = require('./routes/users.route');
 const groupRoutes = require('./routes/group.route');
 const redisTestRoutes = require('./routes/redis-test');
+const resetRoutes = require("./routes/resetPasswordRoutes");
+
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -95,7 +97,7 @@ app.use('/api/levels', levelsRoutes);
 app.use('/api/users', usersRoutes);
 
 app.use("/notifications", notificationRoute);
-
+app.use("/auth", resetRoutes); 
 
 // Gestion des erreurs 404
 app.use((req, res) => {
