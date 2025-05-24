@@ -1,6 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const toursController = require("../controllers/tours.controller");
+const multer = require("multer");
+const upload = multer({ dest: "uploads/tour" });
 
 // GET all tours
 router.get("/", toursController.getAllTours);
@@ -21,7 +23,7 @@ router.post("/add", toursController.createTour);
 router.delete("/delete/:id", toursController.deleteTour);
 
 // PUT update a tour by id
-router.put("/update/:id", toursController.updateTour);
+router.put("/update/:id",upload.array("images"),toursController.updateTour);
 
 // GET tours by guide
 router.get('/guide/:guide_id/tours', toursController.getToursByGuide);

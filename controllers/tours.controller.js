@@ -29,7 +29,7 @@ exports.createTour = async (req, res) => {
     !price ||
     !guide_id
   ) {
-    return apiResponse.error(res, null, "Missing required fields", 400);
+    return apiResponse.error(res, null, "Champs obligatoires manquants", 400);
   }
 
   const connection = await pool.getConnection();
@@ -49,7 +49,7 @@ exports.createTour = async (req, res) => {
 
     if (existingTour.length > 0) {
       await connection.rollback();
-      return apiResponse.error(res, null, "Tour already exists", 409);
+      return apiResponse.error(res, null, "La tournée existe déjà", 409);
     }
 
     // 1. Create the tour
@@ -84,11 +84,11 @@ exports.createTour = async (req, res) => {
       guide_id,
     };
 
-    return apiResponse.success(res, newTour, "Tour created successfully", 201);
+    return apiResponse.success(res, newTour, "Tour créé avec succès", 201);
   } catch (error) {
     await connection.rollback();
-    console.error("Error creating tour:", error);
-    return apiResponse.error(res, error, "Failed to create tour");
+    console.error("Erreur lors de la création du tour :", error);
+    return apiResponse.error(res, error, "Échec de la création du tour");
   } finally {
     connection.release();
   }
@@ -162,11 +162,11 @@ exports.getTourGuides = async (req, res) => {
   }
 };
 
-// Update tour
+// Update tour with image uploads
 exports.updateTour = async (req, res) => {
   const tour_id = req.params.id;
-  const { title, description, location_point, duration, price, guide_id } =
-    req.body;
+  const { title, description, location_point, duration, price, guide_id } = req.body;
+  const files = req.files; // Added: Access uploaded files
 
   if (!tour_id) {
     return apiResponse.error(res, null, "Tour ID is required", 400);
@@ -176,43 +176,50 @@ exports.updateTour = async (req, res) => {
   try {
     await connection.beginTransaction();
 
-    // 1. Update the tour details
+    // 1. Update tour details
     await connection.query(
-      `
-      UPDATE ec_tours 
-      SET title = ?, description = ?, location_point = ?, duration = ?, price = ?
-      WHERE id = ?
-    `,
+      `UPDATE ec_tours 
+       SET title = ?, description = ?, location_point = ?, duration = ?, price = ?
+       WHERE id = ?`,
       [title, description, location_point, duration, price, tour_id]
     );
 
-    // 2. Update the guide (if provided)
+    // 2. Update guide (if needed)
     if (guide_id) {
       await connection.query(
-        `
-        UPDATE ec_tour_guides 
-        SET guide_id = ?
-        WHERE tour_id = ?
-      `,
+        `UPDATE ec_tour_guides SET guide_id = ? WHERE tour_id = ?`,
         [guide_id, tour_id]
       );
     }
 
+    // 3. Handle new image uploads
+    if (files && files.length > 0) {
+      // Delete existing images if required (optional)
+      // await connection.query(`DELETE FROM ec_project_images WHERE tour_id = ?`, [tour_id]);
+
+      // Insert new images
+      for (const file of files) {
+        const imageUrl = `/uploads/tour/${file.filename}`;
+        await connection.query(
+          `INSERT INTO ec_project_images (tour_id, image_url) VALUES (?, ?)`,
+          [tour_id, imageUrl]
+        );
+      }
+    }
+
     await connection.commit();
 
-    const updatedTour = {
-      id: tour_id,
-      title,
-      description,
-      location_point,
-      duration,
-      price,
-      guide_id,
-    };
+    // Fetch updated tour data with images
+    const [tour] = await connection.query(
+      `SELECT * FROM ec_tours WHERE id = ?`, [tour_id]
+    );
+    const [images] = await connection.query(
+      `SELECT image_url FROM ec_project_images WHERE tour_id = ?`, [tour_id]
+    );
 
     return apiResponse.success(
       res,
-      updatedTour,
+      { ...tour[0], images },
       "Tour updated successfully",
       200
     );
@@ -225,36 +232,7 @@ exports.updateTour = async (req, res) => {
   }
 };
 
-// Delete a tour
-exports.deleteTour = async (req, res) => {
-  const tour_id = req.params.id;
 
-  const connection = await pool.getConnection();
-  try {
-    await connection.beginTransaction();
-
-    // Delete the tour
-    const [deleteResult] = await connection.query(
-      `DELETE FROM ec_tours 
-       WHERE id = ?`,
-      [tour_id]
-    );
-
-    if (deleteResult.affectedRows === 0) {
-      await connection.rollback();
-      return apiResponse.error(res, null, "Tour not found", 404);
-    }
-
-    await connection.commit();
-    return apiResponse.success(res, null, "Tour deleted successfully", 200);
-  } catch (error) {
-    await connection.rollback();
-    console.error("Error deleting tour:", error);
-    return apiResponse.error(res, error, "Failed to delete tour");
-  } finally {
-    connection.release();
-  }
-};
 
 exports.filterTours = async (req, res) => {
   const { langue } = req.query;
@@ -321,188 +299,7 @@ exports.getToursByGuide = async (req, res) => {
     connection.release();
   }
 };
-// Mettre à jour un tour par ID
-exports.updateTour = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const {
-      wp_post_id,
-      title,
-      description,
-      location_point,
-      duration,
-      price,
-      guide_id,
-      language,
-      experience_years,
-      disponibilite,
-      guide_image,
-    } = req.body;
 
-    // Vérifier si l'ID est valide
-    if (!id) {
-      return apiResponse.error(res, null, "ID du tour manquant", 400);
-    }
-
-    const connection = await pool.getConnection();
-    try {
-      await connection.beginTransaction();
-
-      // 1. Mettre à jour les informations du tour
-      let tourUpdateFields = [];
-      let tourParams = [];
-
-      if (title !== undefined) {
-        tourUpdateFields.push("title = ?");
-        tourParams.push(title);
-      }
-
-      if (description !== undefined) {
-        tourUpdateFields.push("description = ?");
-        tourParams.push(description);
-      }
-
-      if (location_point !== undefined) {
-        tourUpdateFields.push("location_point = ?");
-        tourParams.push(location_point);
-      }
-
-      if (duration !== undefined) {
-        tourUpdateFields.push("duration = ?");
-        tourParams.push(duration);
-      }
-
-      if (price !== undefined) {
-        tourUpdateFields.push("price = ?");
-        tourParams.push(price);
-      }
-
-      if (wp_post_id !== undefined) {
-        tourUpdateFields.push("wp_post_id = ?");
-        tourParams.push(wp_post_id);
-      }
-
-      // Si des champs de tour sont à mettre à jour
-      if (tourUpdateFields.length > 0) {
-        tourParams.push(id);
-        await connection.query(
-          `UPDATE ec_tours SET ${tourUpdateFields.join(", ")} WHERE id = ?`,
-          tourParams
-        );
-      }
-
-      // 2. Mettre à jour les informations du guide si nécessaire
-      if (
-        guide_id ||
-        language ||
-        experience_years ||
-        disponibilite ||
-        guide_image
-      ) {
-        // Vérifier si une relation guide-tour existe déjà
-        const [guideRelation] = await connection.query(
-          "SELECT * FROM ec_tour_guides WHERE tour_id = ?",
-          [id]
-        );
-
-        if (guideRelation.length > 0) {
-          // Mettre à jour la relation existante
-          let guideUpdateFields = [];
-          let guideParams = [];
-
-          if (guide_id !== undefined) {
-            guideUpdateFields.push("guide_id = ?");
-            guideParams.push(guide_id);
-          }
-
-          if (language !== undefined) {
-            guideUpdateFields.push("language = ?");
-            guideParams.push(language);
-          }
-
-          if (experience_years !== undefined) {
-            guideUpdateFields.push("experience_years = ?");
-            guideParams.push(experience_years);
-          }
-
-          if (disponibilite !== undefined) {
-            guideUpdateFields.push("disponibilite = ?");
-            guideParams.push(disponibilite);
-          }
-
-          if (guide_image !== undefined) {
-            guideUpdateFields.push("guide_image = ?");
-            guideParams.push(guide_image);
-          }
-
-          if (guideUpdateFields.length > 0) {
-            guideParams.push(id);
-            await connection.query(
-              `UPDATE ec_tour_guides SET ${guideUpdateFields.join(
-                ", "
-              )} WHERE tour_id = ?`,
-              guideParams
-            );
-          }
-        } else if (guide_id) {
-          // Créer une nouvelle relation guide-tour
-          await connection.query(
-            `INSERT INTO ec_tour_guides (tour_id, guide_id, language, experience_years, disponibilite, guide_image)
-             VALUES (?, ?, ?, ?, ?, ?)`,
-            [
-              id,
-              guide_id,
-              language || null,
-              experience_years || null,
-              disponibilite || null,
-              guide_image || null,
-            ]
-          );
-        }
-      }
-
-      await connection.commit();
-
-      // Récupérer le tour mis à jour pour la réponse
-      const [updatedTour] = await pool.query(
-        `SELECT * FROM ec_tours WHERE id = ?`,
-        [id]
-      );
-
-      if (updatedTour.length === 0) {
-        return apiResponse.error(
-          res,
-          null,
-          "Tour non trouvé après mise à jour",
-          404
-        );
-      }
-
-      return apiResponse.success(
-        res,
-        updatedTour[0],
-        "Tour mis à jour avec succès"
-      );
-    } catch (error) {
-      await connection.rollback();
-      console.error("Erreur lors de la mise à jour du tour:", error);
-      return apiResponse.error(
-        res,
-        error,
-        "Erreur lors de la mise à jour du tour"
-      );
-    } finally {
-      connection.release();
-    }
-  } catch (error) {
-    console.error("Erreur lors de la mise à jour du tour:", error);
-    return apiResponse.error(
-      res,
-      error,
-      "Erreur serveur lors de la mise à jour du tour"
-    );
-  }
-};
 
 // Supprimer un tour par ID
 exports.deleteTour = async (req, res) => {
