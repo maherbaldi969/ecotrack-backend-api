@@ -15,6 +15,7 @@ exports.getAllTours = async (req, res) => {
   }
 };
 
+
 exports.createTour = async (req, res) => {
   const { title, description, location_point, duration, price } = req.body;
   const guide_id = req.user?.id || req.body.guide_id;

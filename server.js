@@ -14,6 +14,8 @@ const usersRoutes = require('./routes/users.route');
 const groupRoutes = require('./routes/group.route');
 const redisTestRoutes = require('./routes/redis-test');
 const resetRoutes = require("./routes/resetPasswordRoutes");
+// Middleware pour parser les formulaires multipart
+const tourRoutes = require('./routes/uploadTourImages.route.js');
 
 
 const app = express();
@@ -98,6 +100,11 @@ app.use('/api/users', usersRoutes);
 
 app.use("/notifications", notificationRoute);
 app.use("/auth", resetRoutes); 
+
+
+// Autoriser l'accès aux images statiques
+app.use('/api/tours', tourRoutes);
+app.use('/uploads/tour', express.static(path.join(__dirname, 'uploads', 'tour')));
 
 // Gestion des erreurs 404
 app.use((req, res) => {
