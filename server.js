@@ -6,8 +6,6 @@ const bodyParser = require("body-parser");
 const path = require("path");
 const WebSocket = require("ws");
 
-
-
 const badgesRoutes = require('./routes/badges.route');
 const levelsRoutes = require('./routes/levels.route');
 const usersRoutes = require('./routes/users.route');
