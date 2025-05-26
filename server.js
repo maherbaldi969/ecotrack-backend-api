@@ -64,7 +64,14 @@ const notificationRoute = require("./routes/notificationsRoute");
 
 const alertsRoutes = require("./routes/alerts.route");
 const evaluationsRoutes = require("./routes/evaluations");
+const favoriteItinerariesRoutes = require("./routes/favoriteItinerariesRoute.js");
+const favoritehebergementsRoutes = require("./routes/favoritehebergementsRoute.js");
 
+
+
+// Route pour les favoris d'itinéraires
+app.use("/favorites", favoriteItinerariesRoutes);
+app.use("/favorites", favoritehebergementsRoutes);
 // Use routes
 app.use("/auth", authRoutes);
 app.use("/messages", messagesRoutes);
