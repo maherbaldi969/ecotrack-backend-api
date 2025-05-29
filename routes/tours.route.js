@@ -30,4 +30,8 @@ router.get('/guide/:guide_id/tours', toursController.getToursByGuide);
 
 router.get('/:guide_id/tours', toursController.getToursByGuide);
 
+
+// Nouvelles routes pour le filtrage et la recherche
+router.get('/filter', toursController.filterTours);
+
 module.exports = router;

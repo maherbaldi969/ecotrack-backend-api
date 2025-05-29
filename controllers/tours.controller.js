@@ -232,36 +232,161 @@ exports.updateTour = async (req, res) => {
   }
 };
 
-
-
 exports.filterTours = async (req, res) => {
-  const { langue } = req.query;
+  const { 
+    langue, 
+    duration, 
+    price, 
+    minPrice, 
+    maxPrice, 
+    minDuration, 
+    maxDuration,
+    sortBy,
+    sortOrder = 'ASC'
+  } = req.query;
+  
   try {
+    // REQUÊTE SIMPLIFIÉE - Commence par la table principale seulement
     let query = `
-      SELECT DISTINCT t.id, t.wp_post_id, t.title, t.description, t.location_point, t.duration, t.price, 
-             p.post_title, p.post_content
+      SELECT DISTINCT t.id, t.wp_post_id, t.title, t.description, t.location_point, t.duration, t.price
       FROM ec_tours t
-      LEFT JOIN wp_posts p ON t.wp_post_id = p.ID
-      LEFT JOIN ec_tour_guides tg ON t.id = tg.tour_id
-      WHERE p.post_type = 'tour' AND p.post_status = 'publish'
+      WHERE 1=1
     `;
+    
     const params = [];
+    const conditions = [];
+
+    // ========== FILTRES PRIX ==========
+    if (price) {
+      conditions.push("t.price = ?");
+      params.push(parseFloat(price));
+    } else {
+      if (minPrice) {
+        conditions.push("t.price >= ?");
+        params.push(parseFloat(minPrice));
+      }
+      
+      if (maxPrice) {
+        conditions.push("t.price <= ?");
+        params.push(parseFloat(maxPrice));
+      }
+    }
+
+    // ========== FILTRES DURÉE ==========
+    if (duration) {
+      conditions.push("t.duration = ?");
+      params.push(parseInt(duration));
+    } else {
+      if (minDuration) {
+        conditions.push("t.duration >= ?");
+        params.push(parseInt(minDuration));
+      }
+      
+      if (maxDuration) {
+        conditions.push("t.duration <= ?");
+        params.push(parseInt(maxDuration));
+      }
+    }
+
+    // ========== FILTRE PAR LANGUE (avec JOIN conditionnel) ==========
     if (langue) {
-      query += " AND tg.language LIKE ?";
+      // Ajouter le JOIN seulement si nécessaire
+      query = `
+        SELECT DISTINCT t.id, t.wp_post_id, t.title, t.description, t.location_point, t.duration, t.price
+        FROM ec_tours t
+        LEFT JOIN ec_tour_guides tg ON t.id = tg.tour_id
+        WHERE 1=1
+      `;
+      conditions.push("tg.language LIKE ?");
       params.push(`%${langue}%`);
     }
+
+    // Appliquer les conditions
+    if (conditions.length > 0) {
+      query += " AND " + conditions.join(" AND ");
+    }
+
+    // ========== TRI ==========
+    const validSortFields = ['price', 'duration', 'title'];
+    const validSortOrders = ['ASC', 'DESC'];
+    
+    if (sortBy && validSortFields.includes(sortBy)) {
+      const order = validSortOrders.includes(sortOrder.toUpperCase()) ? sortOrder.toUpperCase() : 'ASC';
+      query += ` ORDER BY t.${sortBy} ${order}`;
+    } else {
+      query += " ORDER BY t.price ASC, t.duration ASC";
+    }
+
+    console.log("=== DEBUG INFO ===");
+    console.log("Query:", query);
+    console.log("Params:", params);
+    console.log("Request query params:", req.query);
+
     const [rows] = await pool.query(query, params);
+    
+    console.log("Results found:", rows.length);
+    if (rows.length > 0) {
+      console.log("First result:", rows[0]);
+    }
+
+    // Informations sur les filtres appliqués
+    const appliedFilters = {
+      langue: langue || null,
+      duration: duration || null,
+      minDuration: minDuration || null,
+      maxDuration: maxDuration || null,
+      price: price || null,
+      minPrice: minPrice || null,
+      maxPrice: maxPrice || null,
+      sortBy: sortBy || 'default',
+      sortOrder: sortOrder || 'ASC',
+      totalResults: rows.length
+    };
+    
     return apiResponse.success(
       res,
-      rows,
+      {
+        tours: rows,
+        filters: appliedFilters,
+        message: `${rows.length} tours found with applied filters`
+      },
       "Filtered tours retrieved successfully"
     );
+    
   } catch (error) {
     console.error("Error filtering tours:", error);
     return apiResponse.error(res, error, "Failed to filter tours");
   }
 };
 
+// ========================================
+// FONCTION DE TEST SIMPLE (pour débugger)
+// ========================================
+exports.testToursData = async (req, res) => {
+  try {
+    // Test 1: Tous les tours
+    const [allTours] = await pool.query("SELECT * FROM ec_tours LIMIT 5");
+    console.log("All tours sample:", allTours);
+
+    // Test 2: Tours avec prix 36
+    const [priceTest] = await pool.query("SELECT * FROM ec_tours WHERE price = 36");
+    console.log("Tours with price 36:", priceTest);
+
+    // Test 3: Vérifier les types de données
+    const [dataTypes] = await pool.query("DESCRIBE ec_tours");
+    console.log("Table structure:", dataTypes);
+
+    return apiResponse.success(res, {
+      allTours: allTours,
+      priceTest: priceTest,
+      tableStructure: dataTypes
+    }, "Test data retrieved");
+
+  } catch (error) {
+    console.error("Test error:", error);
+    return apiResponse.error(res, error, "Test failed");
+  }
+};
 exports.getToursByGuide = async (req, res) => {
   const guide_id = req.user?.id || req.params.guide_id;
 
