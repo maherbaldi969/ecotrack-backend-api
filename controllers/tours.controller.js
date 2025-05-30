@@ -231,7 +231,6 @@ exports.updateTour = async (req, res) => {
     connection.release();
   }
 };
-
 exports.filterTours = async (req, res) => {
   const { 
     langue, 
@@ -240,128 +239,239 @@ exports.filterTours = async (req, res) => {
     minPrice, 
     maxPrice, 
     minDuration, 
-    maxDuration,
-    sortBy,
-    sortOrder = 'ASC'
+    maxDuration, 
+    sortBy, 
+    sortOrder = 'ASC' 
   } = req.query;
-  
+
   try {
-    // REQUÊTE SIMPLIFIÉE - Commence par la table principale seulement
+    console.log("=== FLUTTER REQUEST RECEIVED ===");
+    console.log("Query params:", req.query);
+
+    // REQUÊTE DE BASE
     let query = `
-      SELECT DISTINCT t.id, t.wp_post_id, t.title, t.description, t.location_point, t.duration, t.price
+      SELECT DISTINCT 
+        t.id, 
+        t.wp_post_id, 
+        t.title, 
+        t.description, 
+        t.location_point, 
+        t.duration, 
+        t.price 
       FROM ec_tours t
-      WHERE 1=1
     `;
-    
+
     const params = [];
     const conditions = [];
+    let needsGuideJoin = false;
 
-    // ========== FILTRES PRIX ==========
+    // ========== VALIDATION ET FILTRES PRIX (1 à 2000$) ==========
     if (price) {
-      conditions.push("t.price = ?");
-      params.push(parseFloat(price));
-    } else {
-      if (minPrice) {
-        conditions.push("t.price >= ?");
-        params.push(parseFloat(minPrice));
+      const priceValue = parseFloat(price);
+      if (priceValue >= 1 && priceValue <= 2000) {
+        conditions.push("t.price = ?");
+        params.push(priceValue);
+        console.log(`Prix exact appliqué: ${priceValue}$`);
       }
-      
-      if (maxPrice) {
+    } else {
+      // Prix minimum (utilise la valeur du frontend ou 1 par défaut)
+      const minPriceValue = minPrice ? parseFloat(minPrice) : 1;
+      if (minPriceValue >= 1 && minPriceValue <= 2000) {
+        conditions.push("t.price >= ?");
+        params.push(minPriceValue);
+        console.log(`Prix minimum appliqué: ${minPriceValue}$`);
+      }
+
+      // Prix maximum (utilise la valeur du frontend ou 2000 par défaut)
+      const maxPriceValue = maxPrice ? parseFloat(maxPrice) : 2000;
+      if (maxPriceValue >= 1 && maxPriceValue <= 2000 && maxPriceValue >= minPriceValue) {
         conditions.push("t.price <= ?");
-        params.push(parseFloat(maxPrice));
+        params.push(maxPriceValue);
+        console.log(`Prix maximum appliqué: ${maxPriceValue}$`);
       }
     }
 
-    // ========== FILTRES DURÉE ==========
+    // ========== VALIDATION ET FILTRES DURÉE (1 à 24h) ==========
     if (duration) {
-      conditions.push("t.duration = ?");
-      params.push(parseInt(duration));
-    } else {
-      if (minDuration) {
-        conditions.push("t.duration >= ?");
-        params.push(parseInt(minDuration));
+      const durationValue = parseInt(duration);
+      if (durationValue >= 1 && durationValue <= 24) {
+        conditions.push("t.duration = ?");
+        params.push(durationValue);
+        console.log(`Durée exacte appliquée: ${durationValue}h`);
       }
-      
-      if (maxDuration) {
+    } else {
+      // Durée minimum (utilise la valeur du frontend ou 1 par défaut)
+      const minDurationValue = minDuration ? parseInt(minDuration) : 1;
+      if (minDurationValue >= 1 && minDurationValue <= 24) {
+        conditions.push("t.duration >= ?");
+        params.push(minDurationValue);
+        console.log(`Durée minimum appliquée: ${minDurationValue}h`);
+      }
+
+      // Durée maximum (utilise la valeur du frontend ou 24 par défaut)
+      const maxDurationValue = maxDuration ? parseInt(maxDuration) : 24;
+      if (maxDurationValue >= 1 && maxDurationValue <= 24 && maxDurationValue >= minDurationValue) {
         conditions.push("t.duration <= ?");
-        params.push(parseInt(maxDuration));
+        params.push(maxDurationValue);
+        console.log(`Durée maximum appliquée: ${maxDurationValue}h`);
       }
     }
 
     // ========== FILTRE PAR LANGUE (avec JOIN conditionnel) ==========
-    if (langue) {
-      // Ajouter le JOIN seulement si nécessaire
+    if (langue && langue.trim() !== '') {
+      needsGuideJoin = true;
       query = `
-        SELECT DISTINCT t.id, t.wp_post_id, t.title, t.description, t.location_point, t.duration, t.price
+        SELECT DISTINCT 
+          t.id, 
+          t.wp_post_id, 
+          t.title, 
+          t.description, 
+          t.location_point, 
+          t.duration, 
+          t.price 
         FROM ec_tours t
         LEFT JOIN ec_tour_guides tg ON t.id = tg.tour_id
-        WHERE 1=1
       `;
       conditions.push("tg.language LIKE ?");
-      params.push(`%${langue}%`);
+      params.push(`%${langue.trim()}%`);
+      console.log(`Filtre langue appliqué: ${langue}`);
     }
 
-    // Appliquer les conditions
+    // ========== CONTRAINTES DE BASE ==========
+    conditions.push("t.price BETWEEN 1 AND 2000");
+    conditions.push("t.duration BETWEEN 1 AND 24");
+    conditions.push("t.price IS NOT NULL");
+    conditions.push("t.duration IS NOT NULL");
+    conditions.push("t.title IS NOT NULL");
+
+    // Appliquer toutes les conditions
     if (conditions.length > 0) {
-      query += " AND " + conditions.join(" AND ");
+      query += " WHERE " + conditions.join(" AND ");
     }
 
-    // ========== TRI ==========
+    // ========== TRI SÉCURISÉ ==========
     const validSortFields = ['price', 'duration', 'title'];
     const validSortOrders = ['ASC', 'DESC'];
     
     if (sortBy && validSortFields.includes(sortBy)) {
-      const order = validSortOrders.includes(sortOrder.toUpperCase()) ? sortOrder.toUpperCase() : 'ASC';
+      const order = validSortOrders.includes(sortOrder.toUpperCase()) 
+        ? sortOrder.toUpperCase() 
+        : 'ASC';
       query += ` ORDER BY t.${sortBy} ${order}`;
+      console.log(`Tri appliqué: ${sortBy} ${order}`);
     } else {
       query += " ORDER BY t.price ASC, t.duration ASC";
+      console.log("Tri par défaut appliqué: prix puis durée croissants");
     }
 
-    console.log("=== DEBUG INFO ===");
-    console.log("Query:", query);
-    console.log("Params:", params);
-    console.log("Request query params:", req.query);
+    // Limitation des résultats pour de meilleures performances
+    query += " LIMIT 100";
 
+    console.log("=== QUERY EXECUTION ===");
+    console.log("Final query:", query);
+    console.log("Parameters:", params);
+
+    // Exécution de la requête
     const [rows] = await pool.query(query, params);
-    
+
+    console.log("=== RESULTS SUMMARY ===");
     console.log("Results found:", rows.length);
+    
     if (rows.length > 0) {
-      console.log("First result:", rows[0]);
+      const prices = rows.map(r => r.price);
+      const durations = rows.map(r => r.duration);
+      console.log("Price range in results:", {
+        min: Math.min(...prices),
+        max: Math.max(...prices)
+      });
+      console.log("Duration range in results:", {
+        min: Math.min(...durations),
+        max: Math.max(...durations)
+      });
+      console.log("Sample result:", {
+        id: rows[0].id,
+        title: rows[0].title,
+        price: rows[0].price,
+        duration: rows[0].duration,
+        location: rows[0].location_point
+      });
     }
 
-    // Informations sur les filtres appliqués
-    const appliedFilters = {
-      langue: langue || null,
-      duration: duration || null,
-      minDuration: minDuration || null,
-      maxDuration: maxDuration || null,
-      price: price || null,
-      minPrice: minPrice || null,
-      maxPrice: maxPrice || null,
-      sortBy: sortBy || 'default',
-      sortOrder: sortOrder || 'ASC',
-      totalResults: rows.length
-    };
-    
-    return apiResponse.success(
-      res,
-      {
-        tours: rows,
-        filters: appliedFilters,
-        message: `${rows.length} tours found with applied filters`
+    // ========== RÉPONSE FORMATÉE POUR FLUTTER ==========
+    const responseData = {
+      tours: rows.map(tour => ({
+        id: tour.id,
+        wp_post_id: tour.wp_post_id,
+        title: tour.title || 'Titre non disponible',
+        description: tour.description || 'Description non disponible',
+        location_point: tour.location_point || 'Lieu non spécifié',
+        duration: parseInt(tour.duration) || 0,
+        price: parseFloat(tour.price) || 0.0
+      })),
+      filters: {
+        appliedFilters: {
+          langue: langue || null,
+          priceFilter: {
+            exact: price ? parseFloat(price) : null,
+            min: minPrice ? parseFloat(minPrice) : 1,
+            max: maxPrice ? parseFloat(maxPrice) : 2000
+          },
+          durationFilter: {
+            exact: duration ? parseInt(duration) : null,
+            min: minDuration ? parseInt(minDuration) : 1,
+            max: maxDuration ? parseInt(maxDuration) : 24
+          },
+          sortBy: sortBy || 'default',
+          sortOrder: sortOrder || 'ASC'
+        },
+        totalResults: rows.length,
+        hasGuideFilter: needsGuideJoin,
+        queryExecutionTime: new Date().toISOString()
       },
-      "Filtered tours retrieved successfully"
-    );
-    
+      constraints: {
+        priceRange: "1-2000 DT",
+        durationRange: "1-24 heures",
+        maxResults: 100,
+        supportedSortFields: ['price', 'duration', 'title'],
+        supportedLanguages: ['français', 'english', 'arabe', 'allemand', 'espagnol']
+      },
+      message: rows.length === 0 
+        ? "Aucun tour ne correspond à vos critères de recherche"
+        : `${rows.length} tour(s) trouvé(s) selon vos critères`
+    };
+
+    // ========== RÉPONSE SUCCESS POUR FLUTTER ==========
+    return res.status(200).json({
+      success: true,
+      data: responseData,
+      message: "Tours filtrés récupérés avec succès",
+      timestamp: new Date().toISOString(),
+      requestParams: req.query
+    });
+
   } catch (error) {
-    console.error("Error filtering tours:", error);
-    return apiResponse.error(res, error, "Failed to filter tours");
+    console.error("=== ERROR IN FILTER TOURS ===");
+    console.error("Error details:", error);
+    console.error("Query that failed:", query);
+    console.error("Parameters:", params);
+    console.error("Request params:", req.query);
+    
+    // ========== RÉPONSE ERROR POUR FLUTTER ==========
+    return res.status(500).json({
+      success: false,
+      data: null,
+      message: "Erreur lors du filtrage des tours",
+      error: {
+        type: error.name || 'UnknownError',
+        message: error.message || 'Erreur inconnue',
+        details: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      },
+      timestamp: new Date().toISOString(),
+      requestParams: req.query
+    });
   }
 };
 
-// ========================================
-// FONCTION DE TEST SIMPLE (pour débugger)
-// ========================================
 exports.testToursData = async (req, res) => {
   try {
     // Test 1: Tous les tours
@@ -425,8 +535,6 @@ exports.getToursByGuide = async (req, res) => {
   }
 };
 
-
-// Supprimer un tour par ID
 exports.deleteTour = async (req, res) => {
   try {
     const { id } = req.params;
