@@ -231,6 +231,7 @@ exports.updateTour = async (req, res) => {
     connection.release();
   }
 };
+
 exports.filterTours = async (req, res) => {
   const { 
     langue, 
